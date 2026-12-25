@@ -1,65 +1,53 @@
 // Lucky Compass Service Worker
-const CACHE = 'lucky-compass-v1';
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './apple-touch-icon.png'
-];
+// 更新時は VERSION を上げる（古いキャッシュは自動で消える）
+const VERSION = 'v2';
+const CACHE = 'lucky-compass-' + VERSION;
+const FONTS = 'lucky-compass-fonts';
+const SHELL = ['./index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const NAV_TIMEOUT = 3000;
 
 self.addEventListener('install', e => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})));
+  // 1つでも取得に失敗したら導入しない（不完全なキャッシュで上書きすると、オフラインで開けなくなるため）
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('lucky-compass-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
+
+// 画面: ネット優先。取得できたらキャッシュも最新に差し替え、3秒待っても来なければ保存済みを表示する
+async function navigate(e) {
+  const cache = await caches.open(CACHE);
+  const net = fetch(e.request).then(async res => {
+    if (res.ok && !res.redirected) await cache.put('./index.html', res.clone());
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  const saved = await cache.match('./index.html');
+  if (!saved) return net;
+  const late = new Promise(ok => setTimeout(() => ok(saved), NAV_TIMEOUT));
+  return Promise.race([net.then(res => res.status < 500 ? res : saved).catch(() => saved), late]);
+}
+
+async function cacheFirst(e, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(e.request);
+  if (hit) return hit;
+  const res = await fetch(e.request);
+  if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(e.request, res.clone()));
+  return res;
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-
-  // ページ遷移: ネット優先 → オフライン時はキャッシュ済みindexへ
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('./index.html')));
-    return;
-  }
-
-  // 同一オリジン静的ファイル: キャッシュ優先
-  if (url.origin === location.origin) {
-    e.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      }).catch(() => hit))
-    );
-    return;
-  }
-
-  // Googleフォント: stale-while-revalidate
-  if (url.host.includes('fonts.googleapis.com') || url.host.includes('fonts.gstatic.com')) {
-    e.respondWith(
-      caches.match(req).then(hit => {
-        const net = fetch(req).then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
-          return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
-    );
-    return;
-  }
-
+  if (req.mode === 'navigate') return e.respondWith(navigate(e));
+  if (url.origin === location.origin) return e.respondWith(cacheFirst(e, CACHE));
+  if (url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') return e.respondWith(cacheFirst(e, FONTS));
   // 地図API (Overpass/Nominatim) 等は常に最新を取得（キャッシュしない）
 });

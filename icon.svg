@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="b" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2A1560"/><stop offset=".6" stop-color="#0F0726"/><stop offset="1" stop-color="#07040F"/></radialGradient>
+    <radialGradient id="d" cx="40%" cy="32%" r="78%"><stop offset="0" stop-color="#7A4BE0"/><stop offset=".5" stop-color="#34187A"/><stop offset="1" stop-color="#0E0628"/></radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4CF"/><stop offset=".4" stop-color="#D9B656"/><stop offset=".68" stop-color="#8A6A1A"/><stop offset="1" stop-color="#F0D080"/></linearGradient>
+    <radialGradient id="h"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
+    <path id="a" d="M256 256 222 222 256 92 290 222Z"/>
+    <path id="s" d="M0-16Q1.6-1.6 16 0 1.6 1.6 0 16-1.6 1.6-16 0-1.6-1.6 0-16Z" fill="#FFF8E4"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#b)"/>
+  <circle cx="256" cy="256" r="186" fill="url(#d)" stroke="url(#g)" stroke-width="15"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#E9C766" stroke-opacity=".75" stroke-width="12" stroke-dasharray="2.2 26.427"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#E9C766" stroke-opacity=".5" stroke-width="2"/>
+  <g fill="#B8923A" opacity=".85" transform="rotate(45 256 256) translate(256 256) scale(.74) translate(-256 -256)"><use href="#a"/><use href="#a" transform="rotate(90 256 256)"/><use href="#a" transform="rotate(180 256 256)"/><use href="#a" transform="rotate(270 256 256)"/></g>
+  <circle cx="256" cy="256" r="120" fill="url(#h)"/>
+  <g id="q"><path d="M256 256 222 222 256 92Z" fill="#FFF4CF"/><path d="M256 256 290 222 256 92Z" fill="#C9A03C"/></g>
+  <use href="#q" transform="rotate(90 256 256)"/><use href="#q" transform="rotate(180 256 256)"/><use href="#q" transform="rotate(270 256 256)"/>
+  <circle cx="256" cy="256" r="28" fill="#12082A" stroke="url(#g)" stroke-width="7"/><circle cx="248" cy="247" r="8" fill="#fff"/>
+  <use href="#s" transform="translate(154 150) scale(1.25)"/><use href="#s" transform="translate(366 170)"/><use href="#s" transform="translate(358 366) scale(1.2)"/><use href="#s" transform="translate(150 352) scale(.85)"/>
+</svg>
