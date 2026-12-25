@@ -86,3 +86,26 @@ test('ガチャの点数は、他のゲームの選択に左右されない', ()
 test('外部の文字列をHTMLとして解釈させない', () => {
   assert.equal(app.esc('<img src=x onerror="a(\'b\')">'), '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;');
 });
+
+test('姓名判断: 五格・霊数・々・かな・手入力・未対応の字', () => {
+  const g = (...a) => { const r = app.calcSeimei(...a); return Object.fromEntries(r.kaku.map(k => [k.n, k.v])); };
+  assert.deepEqual(g('山田', '太郎'), { 総格: 21, 人格: 9, 地格: 13, 外格: 12, 天格: 8 });
+  assert.deepEqual(g('林', '誠'), { 総格: 21, 人格: 21, 地格: 14, 外格: 2, 天格: 9 });           // 一字姓・一字名
+  assert.deepEqual([...app.calcSeimei('佐々木', 'さくら').strokes], [7, 7, 4, 3, 1, 2]);
+  assert.deepEqual([...app.calcSeimei('髙橋', 'ジュン').strokes], [11, 16, 5, 2, 2]);
+  assert.equal(g('山田', '太郎', '3,5,4,10').総格, 22);
+  assert.equal(g('山田', '太郎', '3,5').総格, 21);                                              // 個数が合わない指定は使わない
+  assert.deepEqual([...app.calcSeimei('A田', '太郎').missing], ['A']);
+  assert.equal(app.calcSeimei('', '太郎'), null);
+});
+
+test('姓名判断: 81数すべてに吉凶があり、82以上は80を引いて読む', () => {
+  const n = {}; for (let i = 1; i <= 81; i++) n[app.suri(i)] = (n[app.suri(i)] || 0) + 1;
+  assert.deepEqual(n, { 大吉: 25, 凶: 32, 吉: 10, 半吉: 14 });
+  assert.equal(app.suri(82), app.suri(2));
+});
+
+test('姓名が鑑定できない時は、総合点から外して計算を続ける', () => {
+  const r = load({ sei: '', mei: '' }).computeAll();
+  assert.equal(r.seimeis, null); assert.ok(r.total > 40 && r.total < 100);
+});
