@@ -35,6 +35,7 @@ button,a,summary,.cd,.rest-item{-webkit-tap-highlight-color:transparent;touch-ac
 :focus-visible{outline:2px solid var(--gold-light);outline-offset:2px}
 .score-num,.tscore,.trange,.pbar-score,.ic-val,.rk-score,.cd{font-variant-numeric:tabular-nums}
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
 body{font-family:var(--serif);background:var(--deep);color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.5}
 .starfield{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 /* 星は端末の画素密度で描いた2枚の画像を、GPUだけで明滅させる（CPUをほぼ使わない） */
@@ -139,6 +140,23 @@ option{background:#1A0A2E}
 .trange{font-size:.85rem;font-weight:700;color:var(--gold);margin-bottom:3px}
 .tscore{font-size:1.35rem;font-weight:900;margin:3px 0}
 .tlabel{font-size:.68rem;color:var(--muted)}
+.titem{border:1px solid transparent;transition:opacity .3s}
+.titem.past{opacity:.45}
+.titem.now{border-color:var(--gold-light);background:rgba(240,208,128,.13);box-shadow:0 0 18px -4px rgba(240,208,128,.55)}
+.titem.now .tlabel::before{content:'▶ いま ';color:var(--gold-light);font-weight:700}
+#time-next{color:var(--gold-light);font-variant-numeric:tabular-nums}
+.adj{font-size:.7rem;color:var(--muted);margin-top:4px}
+.dir-badge{display:inline-block;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:10px;margin-right:5px;background:linear-gradient(135deg,rgba(201,168,76,.9),rgba(240,208,128,.9));color:#2A1F05}
+.games summary{cursor:pointer;list-style:none;font-size:.8rem;color:var(--gold-light);font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+.games summary::-webkit-details-marker{display:none}
+.games summary b{font-size:.7rem;font-weight:400;color:var(--muted);flex:1}
+.games summary::after{content:'▾';color:var(--muted);transition:transform .2s}
+.games[open] summary::after{transform:rotate(180deg)}
+.update-bar{position:fixed;z-index:55;left:16px;right:16px;bottom:calc(78px + var(--sab));max-width:480px;min-height:48px;margin:0 auto;padding:10px 14px;border-radius:14px;border:1px solid var(--gold-light);background:#2A1B52;color:var(--text);font:inherit;font-size:.82rem;box-shadow:0 14px 34px -10px #000;cursor:pointer}
+.update-bar[hidden]{display:none}
+.update-bar b{color:var(--gold-light);text-decoration:underline}
+.verdict,.no-gps-msg,.spot-no-gps,.c-msg,.move-d,.move-t{text-wrap:balance}
+.dreason,.greason,.rest-reason,.spot-reason,.cal-detail{text-wrap:pretty}
 .pi{background:rgba(255,255,255,.04);border-radius:13px;padding:13px;margin-bottom:8px;border-left:3px solid var(--accent)}
 .fi{background:rgba(255,255,255,.04);border-radius:13px;padding:13px;margin-bottom:8px;border-left:3px solid var(--rose)}
 .gi{background:rgba(255,255,255,.04);border-radius:13px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:11px;border-left:3px solid var(--cyan)}
@@ -337,6 +355,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 
 <div class="err" id="errmsg" role="alert"></div>
 <div class="toast" id="toast" role="status"></div>
+<button type="button" class="update-bar" id="update-bar" hidden>🆕 新しい版があります。<b>押して更新</b></button>
 
 <div class="tc active" id="tc-fortune">
   <div class="scard" id="welcome" hidden>
@@ -419,8 +438,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 
 <div class="tc" id="tc-gacha">
   <div class="scard">
-    <div class="sc-title">🎰 ガチャ占い — プレイ中ゲーム選択</div>
-    <div id="game-selector"></div>
+    <details class="games" id="games-fold"><summary>🎮 プレイ中のゲーム <b id="games-n"></b></summary><div id="game-selector"></div></details>
     <div class="fg" style="margin-top:12px"><label for="budget">本日の予算</label>
       <select id="budget">
         <option>無課金（石のみ）</option><option>少額（〜1,000円）</option>
@@ -442,7 +460,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 
 <div class="tc" id="tc-calendar">
   <div class="rc c-cal">
-    <div class="ch"><div class="ci">📅</div><div><div class="ct">月間ラッキーカレンダー</div><div class="cs">「今日の運勢」と同じ計算＋開運日の補正</div></div></div>
+    <div class="ch"><div class="ci">📅</div><div><div class="ct">月間ラッキーカレンダー</div><div class="cs">点数は「今日の運勢」と同じ（開運日の補正込み）</div></div></div>
     <div class="cal-hdr">
       <button class="cal-nav" aria-label="前の月" onclick="chgCalMonth(-1)">◀</button>
       <div class="cal-title" id="cal-mtitle">--</div>
@@ -453,6 +471,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
       <div class="cl-item"><div class="cl-dot" style="background:#FFD700"></div>最強吉日</div>
       <div class="cl-item"><div class="cl-dot" style="background:rgba(201,168,76,.7)"></div>吉日</div>
       <div class="cl-item"><div class="cl-dot" style="background:rgba(139,92,246,.5)"></div>普通</div>
+      <div class="cl-item"><div class="cl-dot" style="background:rgba(255,255,255,.16)"></div>やや注意</div>
       <div class="cl-item"><div class="cl-dot" style="background:rgba(255,100,100,.4)"></div>注意</div>
       <div class="cl-item"><div class="cl-dot" style="background:var(--gold-light);width:6px;height:6px"></div>開運日</div>
     </div>
@@ -592,16 +611,13 @@ const GAMES=[
 ];
 
 function sRand(seed){let x=Math.sin(seed+1)*73856;return x-Math.floor(x)}
-function sRandArr(seed,n){const r=[];for(let i=0;i<n;i++)r.push(sRand(seed*31+i*7919));return r}
 function dateSeed(d=new Date()){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 // 未入力の間は中立の日付で計算だけ通す（占いの結果は hasProfile() になるまで表示しない）
 function birthStr(){ const v=document.getElementById('bdate').value; return /^\d{4}-\d\d-\d\d$/.test(v)?v:'2000-01-01'; }
 function hasProfile(){ return !!calcProfile(document.getElementById('bdate').value); }
-function userSeed(){
-  const p=birthStr().split('-').map(Number);
-  return p[0]*10000+p[1]*100+p[2];
-}
-function combinedSeed(d=new Date()){return dateSeed(d)*1000+userSeed()%1000}
+// 生まれた日の通し番号を使う（以前は年と月の十の位を捨てていて、1/5と11/5生まれなどが毎日同じ結果になっていた）
+function userSeed(){ return (_epochDay(birthDate())%1000+1000)%1000; }
+function combinedSeed(d=new Date()){return dateSeed(d)*1000+userSeed()}
 
 // ── 六曜（天文計算エンジン：旧暦・閏月対応・全年対応／2026実データ検証済み）──
 const ROKUYO=['大安','赤口','先勝','友引','先負','仏滅'];
@@ -833,7 +849,7 @@ function shareFortune(btn){
   const done=function(){ const o=btn.textContent; btn.textContent='✅ コピーしました';
                          setTimeout(function(){ btn.textContent=o; },1600); };
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(done,function(){});
+    navigator.clipboard.writeText(text).then(done,function(){ showErr('コピーできませんでした'); });
   } else {
     const ta=document.createElement('textarea');
     ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
@@ -873,16 +889,20 @@ function updateDT(){
   const days=['日','月','火','水','木','金','土'];
   document.getElementById('dt').textContent=`${n.getMonth()+1}/${n.getDate()}(${days[n.getDay()]}) ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
   const ds=dateSeed(n);
+  markTimes(n);
   if(ds===_shownDay) return;                 // 日付が変わった時だけ描き直す（日付をまたいで開きっぱなしでも更新される）
   const rolled=_shownDay!==0; _shownDay=ds;
   document.getElementById('ry').textContent=getRokuyo(n);
   const m=getMoon(n); document.getElementById('moon').innerHTML=moonSvg(m.phase)+m.name;
   renderKaiunBar(); renderKaiunMonth();
   if(rolled){
-    calYear=n.getFullYear(); calMonth=n.getMonth(); _lastFortune=null; _cardBlob=null;
-    ['res-fortune','res-gacha','res-daily'].forEach(id=>document.getElementById(id).innerHTML='');
-    pointNeedle(null); renderCalendar();
+    calYear=n.getFullYear(); calMonth=n.getMonth(); clearResults(); renderCalendar();
   }
+}
+// 日付や占う人が変わったら、前の結果を残さない
+function clearResults(){
+  _lastFortune=null; _cardBlob=null; pointNeedle(null);
+  ['res-fortune','res-gacha','res-daily'].forEach(id=>document.getElementById(id).innerHTML='');
 }
 // 月の満ち欠けを実際の位相で描く（右側から満ちる＝北半球の見え方）
 function moonSvg(phase){
@@ -902,9 +922,12 @@ function renderGameSelector(){
     const b=document.createElement('button'); b.type='button'; b.textContent=g;
     const paint=()=>{ const on=selGames.has(g); b.className='gbtn'+(on?' on':''); b.setAttribute('aria-pressed',on); };
     b.onclick=()=>{ selGames.has(g)?selGames.delete(g):selGames.add(g); paint(); persist(); };
+    b.addEventListener('click',countGames);
     paint(); c.appendChild(b);
   });
+  countGames();
 }
+function countGames(){ document.getElementById('games-n').textContent=`${selGames.size}本を選択中`; }
 
 function switchTab(id){
   document.body.dataset.tab=id;
@@ -940,6 +963,7 @@ async function applyCoords(lat, lon, sourceName, viaGps = true) {
   document.getElementById('loc-btn').className = 'loc-btn ok';
   showRestaurantSearch();
   setTimeout(() => searchRestaurants(), 600);
+  if (_lastFortune) fetchLuckySpots(_lastFortune.seed, _lastFortune.fdir);   // 表示中の運勢にも反映
 }
 function getLocation() {
   const btn = document.getElementById('loc-btn');
@@ -1004,7 +1028,7 @@ async function geocodeManual() {
 // 外部データ（OpenStreetMap）や入力欄の文字をHTMLへ入れる前に必ず通す
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),5000)}
-function showErr(msg){const e=document.getElementById('errmsg');e.textContent=msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),4000)}
+function showErr(msg){const e=document.getElementById('errmsg');e.textContent=msg;e.classList.add('show');clearTimeout(showErr.t);showErr.t=setTimeout(()=>e.classList.remove('show'),4000)}
 
 // ── CORE DIVINATION ENGINE ──
 const ZODIAC_BASE={牡羊座:85,牡牛座:78,双子座:82,蟹座:76,獅子座:88,乙女座:80,天秤座:83,蠍座:79,射手座:86,山羊座:77,水瓶座:84,魚座:81};
@@ -1349,26 +1373,39 @@ function computeAll(now=new Date()){
   const omi=drawOmikuji(seed);
   const scores=[ws,tarot.s,ns,rune.s,ks,ss,zs,fs,zeros,seimeis,bs,sms,rs];
   const valid=scores.filter(x=>x!==null);
-  const total=Math.round(valid.reduce((a,b)=>a+b,0)/valid.length);
+  // 総合点 = 占いの平均 + 開運日の補正。運勢・暦・ガチャ・共有はすべてこの点と段階を使う
+  const base=Math.round(valid.reduce((a,b)=>a+b,0)/valid.length), badges=getKaiunBadges(now);
+  const adj=badges.reduce((t,b)=>t+KAIUN_ADJ[b.k],0), total=Math.min(99,base+adj);
+  const level=total>=82?5:total>=79?4:total>=76?3:total>=73?2:1;
   const hourBases=[38,32,52,82,79,72,88,91,75,92,85,52];
   const hours=hourBases.map((b,i)=>{
     const sc=Math.min(99,Math.max(30,Math.round(b+(sRand(seed*79+i*83)-0.5)*18)));
     return {time:`${String(i*2).padStart(2,'0')}:00-${String(i*2+2).padStart(2,'0')}:00`,score:sc};
   }).sort((a,b)=>b.score-a.score);
-  const verdicts=[
-    {min:90,v:'大吉 ✦ 最強の開運日！',col:'#FFD700'},
-    {min:80,v:'中吉 ✦ 運気上昇中',col:'var(--gold-light)'},
-    {min:70,v:'吉 ✦ 良い流れの日',col:var_green()},
-    {min:60,v:'小吉 ✦ 着実に前進',col:'#87CEEB'},
-    {min:0,v:'末吉 ✦ 慎重な一日を',col:'var(--muted)'}
-  ];
-  const verdict=verdicts.find(v=>total>=v.min)||verdicts[verdicts.length-1];
+  const verdict=VERDICTS[level];
   const dayKyusei=getDayKyusei(now);
   const honmei=document.getElementById('kyusei')?.value||'一白水星';
   const kRel=getKyuseiRelation(honmei, dayKyusei);
-  return{total,verdict,ws,tarot,nm,ns,rune,ks,ss,ssMsg:shichuMsg(seed,now),zs,zsMsg:ziweiMsg(seed,now),fs,fdir,fsMsg:fengshuiMsg(seed,fdir),zeros,seimeis,bs,sms,rs,omi,hours,seed,now,dayKyusei,kRel,honmei,zodiac:document.getElementById('zodiac').value};
+  return{total,base,adj,badges,level,verdict,ws,tarot,nm,ns,rune,ks,ss,ssMsg:shichuMsg(seed,now),zs,zsMsg:ziweiMsg(seed,now),fs,fdir,fsMsg:fengshuiMsg(seed,fdir),zeros,seimeis,bs,sms,rs,omi,hours,seed,now,dayKyusei,kRel,honmei,zodiac:document.getElementById('zodiac').value};
 }
-function var_green(){return '#50C878'}
+const VERDICTS={5:{v:'大吉 ✦ 最強の開運日！',col:'#FFD700'},4:{v:'中吉 ✦ 運気上昇中',col:'var(--gold-light)'},3:{v:'吉 ✦ 安定した良い日',col:'var(--green)'},
+  2:{v:'小吉 ✦ 準備にあてると吉',col:'#87CEEB'},1:{v:'末吉 ✦ 慎重に過ごす日',col:'#FFA0A0'}};
+
+// 今・次のラッキータイム。30秒ごとの更新でも呼ばれる
+const _hm=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+function nextLucky(hours,n=new Date()){
+  const now=n.getHours()*60+n.getMinutes(), list=hours.map(h=>h.time.split('-')).sort((a,b)=>_hm(a[0])-_hm(b[0]));
+  const on=list.filter(([a,b])=>_hm(a)<=now&&now<_hm(b))[0]; if(on) return `いまがラッキータイム（${on[1]} まで）`;
+  const next=list.find(([a])=>_hm(a)>now); if(!next) return '今日のラッキータイムは終わりました';
+  const w=_hm(next[0])-now, h=Math.floor(w/60), m=w%60;
+  return `次は ${next[0]} から（あと${h?h+'時間':''}${m?m+'分':''}）`;
+}
+function markTimes(n=new Date()){
+  const el=document.getElementById('time-next'); if(!el||!_lastFortune) return;
+  const now=n.getHours()*60+n.getMinutes();
+  el.textContent=nextLucky(_lastFortune.hours.slice(0,4),n);
+  document.querySelectorAll('.titem[data-t]').forEach(e=>{ const [a,b]=e.dataset.t.split('-').map(_hm); e.classList.toggle('now',a<=now&&now<b); e.classList.toggle('past',b<=now); });
+}
 
 function runFortune(){
   if(needProfile('fortune')) return;
@@ -1415,15 +1452,16 @@ function runFortune(){
     </div>
     <div class="verdict" style="color:${d.verdict.col}">${d.verdict.v}</div>
     <div style="font-size:.74rem;color:var(--muted)">${userName()}${new Date().getMonth()+1}月${new Date().getDate()}日 ${situation?'✦ '+esc(situation)+' ':''}✦ ${getRokuyo()}</div>
+    ${d.adj?`<div class="adj">占いの平均 ${d.base}点 ＋ ${d.badges.map(b=>b.n).join('・')}の補正 ${d.adj>0?'+':''}${d.adj}</div>`:''}
     <div class="btn-row">
       <button type="button" class="share-btn" onclick="shareFortune(this)">📤 文章で共有</button>
       <button type="button" class="share-btn" id="card-btn" onclick="shareCard(this)">🖼️ 高画質カード</button>
     </div>
   </div>
   <div class="rc c-time">
-    <div class="ch"><div class="ci">⏰</div><div><div class="ct">ラッキータイム</div><div class="cs">運気ピーク時間帯 TOP4</div></div></div>
+    <div class="ch"><div class="ci">⏰</div><div><div class="ct">ラッキータイム</div><div class="cs"><span id="time-next">運気ピーク時間帯 TOP4</span></div></div></div>
     <div class="tgrid">${topHours.map(h=>`
-      <div class="titem">
+      <div class="titem" data-t="${h.time}">
         <div class="trange">${h.time}</div>
         <div class="tscore" style="color:${scoreColor(h.score)}">${h.score}点</div>
         <div class="tlabel">${h.score>=90?'🌟最強ピーク':h.score>=80?'✦ 吉時間':h.score>=70?'◎ 良好':'△ 普通'}</div>
@@ -1477,7 +1515,7 @@ function runFortune(){
     <div class="li-item"><div class="li-icon">💎</div><div><div class="li-cat">ラッキーストーン</div><div class="li-name">${getLuckyStone(d.seed)}</div></div></div>
     <div class="li-item"><div class="li-icon">🌿</div><div><div class="li-cat">ラッキーアイテム</div><div class="li-name">${getLuckyItem(d.seed)}</div></div></div>
   </div>`;
-  const div=document.getElementById('res-fortune');div.innerHTML=html;
+  const div=document.getElementById('res-fortune');div.innerHTML=html; markTimes();
   div.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'});
   (window.requestIdleCallback||(f=>setTimeout(f,400)))(prepareCard);
   fetchLuckySpots(d.seed, d.fdir);
@@ -1487,7 +1525,7 @@ const COLORS=['ゴールド','シルバー','ロイヤルブルー','ルビー�
 const STONES=['ルビー','アメジスト','シトリン','アクアマリン','ラピスラズリ','ローズクォーツ','タイガーアイ','エメラルド','ガーネット','ムーンストーン'];
 const ITEMS=['水晶球','羽根のアクセサリー','金色のコイン','天然石','白い花','鈴','御守り','四つ葉のクローバー','竹炭','ドライフラワー'];
 function getLuckyColor(s){return COLORS[Math.floor(sRand(s*89)*COLORS.length)]}
-function getLuckyNumbers(s){const r=sRandArr(s*97,3);return r.map(x=>Math.floor(x*44)+1).join(' · ')}
+function getLuckyNumbers(s){const n=new Set();for(let i=0;n.size<3;i++)n.add(Math.floor(sRand(s*97*31+i*7919)*44)+1);return [...n].join(' · ')}
 function getLuckyStone(s){return STONES[Math.floor(sRand(s*101)*STONES.length)]}
 function getLuckyItem(s){return ITEMS[Math.floor(sRand(s*103)*ITEMS.length)]}
 
@@ -1586,7 +1624,7 @@ function runGacha(){
     return{t:'見送り推奨',c:'ng'};
   };
   const d=computeAll();
-  const gachaMsg=`${new Date().getMonth()+1}月${new Date().getDate()}日のガチャ総合運：${d.total>=80?'絶好調！積極的に引きましょう':d.total>=70?'良好。吉時間帯を狙えば◎':d.total>=60?'普通。無理な連続引きは控えめに':'やや控えめ。石は温存がおすすめ'}。予算「${budget}」での運用が最適。`;
+  const gachaMsg=`${new Date().getMonth()+1}月${new Date().getDate()}日のガチャ総合運：${d.level>=4?'絶好調！積極的に引きましょう':d.level===3?'良好。吉時間帯を狙えば◎':d.level===2?'普通。無理な連続引きは控えめに':'やや控えめ。石は温存がおすすめ'}。予算「${budget}」での運用が最適。`;
   let html=`
   <div class="c-msg">${gachaMsg}</div>
   <div class="rc c-gacha">
@@ -1602,7 +1640,7 @@ function runGacha(){
       <div class="gpull ${pull.c}">${pull.t}</div>
     </div>`}).join('')}
   </div>
-  ${ranked.length<2?'':`<div class="rc" style="background:linear-gradient(135deg,rgba(255,100,100,.08),rgba(7,4,15,.4)),#0E0820">
+  ${ranked.length<=top.length?'':`<div class="rc" style="background:linear-gradient(135deg,rgba(255,100,100,.08),rgba(7,4,15,.4)),#0E0820">
     <div class="ch"><div class="ci">⚠️</div><div><div class="ct" style="color:#FF8080">今日は見送り推奨</div></div></div>
     <div style="font-size:.88rem;font-weight:700;margin-bottom:4px">${worst.game}</div>
     <div style="font-size:.75rem;color:var(--muted)">選んだ中で今日の相性が最も低い（スコア：${worst.score}pt）</div>
@@ -1801,12 +1839,11 @@ function runDaily(){
 const COLOR_HEX={'ゴールド':'#D4AF37','シルバー':'#C0C0C0','ロイヤルブルー':'#4169E1','ルビーレッド':'#9B111E','エメラルド':'#50C878','パープル':'#8B5CF6','ローズゴールド':'#B76E79','コバルト':'#0047AB','アイボリー':'#FFFFF0','ティール':'#4DC8E0'};
 function getColorHex(s){const c=getLuckyColor(s);return COLOR_HEX[c]||'#D4AF37'}
 
-// 1日の総合点 = 「今日の運勢」の総合点 + 開運日の補正。段階の境目は3人×3年分の分布から固定した
+// 段階の境目は3人×3年分の分布から固定した
 const KAIUN_ADJ={ichiryu:2,tensha:5,tora:1,mi:1,fujoju:-3};
 function getDayInfo(y,m,d){
-  const date=new Date(y,m,d,12), f=computeAll(date), badges=getKaiunBadges(date);
-  const adj=badges.reduce((t,b)=>t+KAIUN_ADJ[b.k],0), score=Math.min(99,f.total+adj);
-  return { day:d, date, f, badges, adj, score, rokuyo:getRokuyo(date), level:score>=82?5:score>=79?4:score>=76?3:score>=73?2:1 };
+  const date=new Date(y,m,d,12), f=computeAll(date);
+  return { day:d, date, f, badges:f.badges, adj:f.adj, score:f.total, rokuyo:getRokuyo(date), level:f.level };
 }
 const LUCK_LABELS={5:'⭐ 最強吉日',4:'✦ 吉日',3:'◎ 普通',2:'△ やや注意',1:'✗ 注意日'};
 const LUCK_TEXTS={5:'今月でも際立って運気の高い日。大事な決断や挑戦をここに。',4:'追い風の日。やりたいことを一歩進めるのに向く。',3:'安定した日。いつもの習慣を丁寧に。',2:'少し控えめに。大きな決断は急がず、準備にあてると吉。',1:'休養と見直しの日。無理をせず次の吉日に備えよう。'};
@@ -1845,7 +1882,7 @@ function showCalDetail(d,jump){
   document.querySelector(`.cd[data-d="${d}"]`)?.classList.add('sel');
   det.innerHTML=`<div style="color:var(--gold-light);font-weight:700;margin-bottom:6px">${calYear}年${calMonth+1}月${d}日　${LUCK_LABELS[o.level]}（${o.score}点）</div>
     <div>${LUCK_TEXTS[o.level]}</div>
-    <div style="color:var(--muted);margin-top:8px;font-size:.74rem;line-height:1.9">総合運 ${o.f.total}点${o.adj?`、開運日の補正 ${o.adj>0?'+':''}${o.adj}`:''}<br>
+    <div style="color:var(--muted);margin-top:8px;font-size:.74rem;line-height:1.9">占いの平均 ${o.f.base}点${o.adj?`、開運日の補正 ${o.adj>0?'+':''}${o.adj}`:''}<br>
     ☯ ${o.rokuyo}（${ROKUYODESC[o.rokuyo]}）・日干支 ${getDayKan(o.date)}・${m.name}<br>
     ${o.badges.length?o.badges.map(b=>b.e+' '+b.n).join('　')+'<br>':''}⏰ 良い時間 ${o.f.hours.slice(0,2).map(h=>h.time).join('、')}${g?`<br>🎰 引くなら ${g}`:''}</div>`;
   det.classList.add('show');
@@ -1869,6 +1906,8 @@ function restore(){
 }
 function saveSettings(){
   if(needProfile(_askedFrom||'fortune')) return;
+  const auto=calcProfile(document.getElementById('bdate').value);      // 空のままの星座・干支・九星は自動で埋める
+  for(const id in auto){ const e=document.getElementById(id); if(!e.value) e.value=auto[id]; }
   const ok=persist(), m=document.getElementById('saved-msg');
   if(ok&&!coords){ locName=document.getElementById('defloc').value; document.getElementById('situation').value=locName; }
   m.textContent=ok?'✅ この端末に保存しました':'⚠️ 保存できませんでした（プライベートブラウズ等の可能性）';
@@ -1891,7 +1930,6 @@ const REST_CATEGORIES = {
 };
 const REST_REASONS_TMPL = [
   '今日のラッキーカラーと一致するメニューが期待できます。運気との相性◎',
-  '九星気学の吉方位にある飲食店。訪れることで開運エネルギーを取り込めます。',
   'タロット「${tarot}」の導きにより、この場所での食事が運気を高めます。',
   '風水的に水の気が流れるエリア。縁結びと金運に好影響をもたらします。',
   '${zodiac}のエネルギーが今日ここで最も強く共鳴しています。',
@@ -1929,8 +1967,12 @@ const _opCache = new Map();
 function overpass(query, timeoutMs) {
   const hit = _opCache.get(query);
   if (hit && Date.now() - hit.t < 600000) return hit.p;
-  const p = fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(timeoutMs) })
-    .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); });
+  const get = again => fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(timeoutMs) }).then(res => {
+    if (res.ok) return res.json();
+    if (again && (res.status === 429 || res.status >= 500)) return new Promise(ok => setTimeout(ok, 2000)).then(() => get(false));   // 混雑時だけ1回やり直す
+    throw new Error(`HTTP ${res.status}`);
+  });
+  const p = get(true);
   _opCache.set(query, { t: Date.now(), p });
   p.catch(() => _opCache.delete(query));   // 失敗は残さず、次回あらためて取りにいく
   return p;
@@ -1952,25 +1994,22 @@ function buildOverpassQuery(lat, lon, radius, category) {
 }
 function parseOverpassResults(data, userCoords, radius) {
   const elements = data.elements || [];
-  const seen = new Set();
   const results = [];
   for (const el of elements) {
     const tags = el.tags || {};
     const name = tags.name || tags['name:ja'] || tags['name:en'];
-    if (!name) continue;
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const lat = el.lat || (el.center && el.center.lat);
-    const lon = el.lon || (el.center && el.center.lon);
-    if (!lat || !lon) continue;
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (!name || lat == null || lon == null) continue;
     const dist = calcDist(userCoords.lat, userCoords.lon, lat, lon);
     if (dist > radius) continue;
-    const { icon, label } = detectCategory(tags);
-    const addr = buildAddress(tags);
-    const hours = tags['opening_hours'] || '';
-    results.push({ name, icon, label, addr, dist, lat, lon, tags, hours });
+    results.push({ name, ...detectCategory(tags), addr: buildAddress(tags), dist, dir: dirFrom(userCoords, lat, lon), lat, lon, hours: tags['opening_hours'] || '' });
   }
-  return results.sort((a, b) => a.dist - b.dist).slice(0, 20);
+  return nearestByName(results).slice(0, 20);
+}
+// 近い順に並べ、同じ名前の店（チェーン店など）は一番近いものだけ残す
+function nearestByName(list) {
+  const seen = new Set();
+  return list.sort((a, b) => a.dist - b.dist).filter(x => !seen.has(x.name) && seen.add(x.name));
 }
 function calcDist(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -1979,6 +2018,14 @@ function calcDist(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
 }
+// 現在地から見た実際の方位（8方位・真北基準）
+function dirFrom(o, lat, lon) {
+  const r = Math.PI / 180, dl = (lon - o.lon) * r, a = o.lat * r, b = lat * r;
+  const deg = Math.atan2(Math.sin(dl) * Math.cos(b), Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(dl)) / r;
+  return FENGSHUI_DIR[Math.round((deg + 360) / 45) % 8];
+}
+const distText = d => d < 1000 ? `${d}m` : `${(d/1000).toFixed(1)}km`;
+const dirBadge = (dir, lucky) => dir === lucky ? `<span class="dir-badge">🧭 ラッキー方位</span>` : '';
 function detectCategory(tags) {
   const amenity = tags.amenity || '';
   const cuisine = tags.cuisine || '';
@@ -2018,21 +2065,23 @@ function renderRestaurants(restaurants) {
   const reasons = REST_REASONS_TMPL.filter(r => hasProfile() || !/zodiac|kyusei/.test(r)).map(r =>
     r.replace('${tarot}', tarotName).replace('${nm}', nmVal).replace('${rune}', d.rune?.n || 'ルーン').replace('${zodiac}', d.zodiac).replace('${kyusei}', d.honmei)
   );
-  const top3 = restaurants.slice(0, 3);
-  const rest = restaurants.slice(3);
+  const lucky = hasProfile() ? d.fdir : null, far = Math.max(...restaurants.map(r => r.dist), 1);
+  restaurants.forEach((r, i) => { r.luck = Math.min(99, Math.round(70 + (r.dir === lucky ? 12 : 0) + (1 - r.dist / far) * 8 + sRand(seed * 157 + i * 53) * 10)); });
+  const top3 = [...restaurants].sort((a, b) => b.luck - a.luck).slice(0, 3);
+  const rest = restaurants.filter(r => !top3.includes(r));
   let html = `<div class="search-status ok">✅ ${restaurants.length}件の飲食店が見つかりました</div>`;
   top3.forEach((r, i) => {
-    const luckScore = Math.min(99, Math.max(60, Math.round(90 - i * 8 + (sRand(seed * 157 + i * 53) - 0.5) * 14)));
-    const reason = reasons[(seed + i) % reasons.length];
+    const luckScore = r.luck;
+    const reason = (r.dir === lucky ? `今日のラッキー方位（${lucky}）にあるお店です。` : '') + reasons[(seed + i) % reasons.length];
     const rankLabel = i === 0 ? '🥇 第1位 — 最もラッキーな飲食店' : i === 1 ? '🥈 第2位' : '🥉 第3位';
     const mapUrl = `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`;
-    const distStr = r.dist < 1000 ? `${r.dist}m` : `${(r.dist/1000).toFixed(1)}km`;
+    const distStr = `${r.dir}へ ${distText(r.dist)}`;
     html += `
     <div class="rest-item ${i === 0 ? 'selected' : ''}" data-name="${esc(r.name)}" onclick="selectRestaurant(this)">
       <div class="rest-rank">${rankLabel} <span class="rest-dist">${distStr}</span></div>
       <div class="rest-name">${r.icon} ${esc(r.name)}</div>
       <div class="rest-type">
-        <span class="rest-badge">${r.label}</span>
+        ${dirBadge(r.dir, lucky)}<span class="rest-badge">${r.label}</span>
         ${r.hours ? `<span class="rest-badge">🕐 ${esc(r.hours.slice(0,20))}</span>` : ''}
         <a href="${mapUrl}" target="_blank" rel="noopener" class="map-link">🗺️ 地図で見る</a>
       </div>
@@ -2045,8 +2094,8 @@ function renderRestaurants(restaurants) {
     html += `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:.75rem;color:var(--muted);padding:8px;background:rgba(255,255,255,.03);border-radius:8px;list-style:none">▼ その他の周辺飲食店 ${rest.length}件を表示</summary><div style="margin-top:6px">`;
     rest.forEach((r) => {
       const mapUrl = `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`;
-      const distStr = r.dist < 1000 ? `${r.dist}m` : `${(r.dist/1000).toFixed(1)}km`;
-      html += `<div class="rest-item" data-name="${esc(r.name)}" onclick="selectRestaurant(this)"><div class="rest-name">${r.icon} ${esc(r.name)} <span class="rest-dist">${distStr}</span></div><div class="rest-type"><span class="rest-badge">${r.label}</span><a href="${mapUrl}" target="_blank" rel="noopener" class="map-link">🗺️ 地図</a></div>${r.addr ? `<div class="rest-addr">📍 ${esc(r.addr)}</div>` : ''}</div>`;
+      const distStr = `${r.dir}へ ${distText(r.dist)}`;
+      html += `<div class="rest-item" data-name="${esc(r.name)}" onclick="selectRestaurant(this)"><div class="rest-name">${r.icon} ${esc(r.name)} <span class="rest-dist">${distStr}</span></div><div class="rest-type">${dirBadge(r.dir, lucky)}<span class="rest-badge">${r.label}</span><a href="${mapUrl}" target="_blank" rel="noopener" class="map-link">🗺️ 地図</a></div>${r.addr ? `<div class="rest-addr">📍 ${esc(r.addr)}</div>` : ''}</div>`;
     });
     html += `</div></details>`;
   }
@@ -2066,7 +2115,7 @@ function showRestaurantSearch() {
 
 // ── LUCKY SPOT ENGINE ──
 const SPOT_REASON_TEMPLATES = {
-  shrine:    [ '九星気学の{dir}方位にある聖域。参拝することで邪気が払われ、{star}のパワーが増幅します。',
+  shrine:    [ '今日の{dir}方位にある聖域。参拝することで邪気が払われ、{star}のパワーが増幅します。',
                '{star}の気と神域のエネルギーが共鳴。今日訪れると特別なご縁が結ばれます。',
                'タロット「{tarot}」が示す浄化の場所。今日の開運行動として最適です。' ],
   temple:    [ '仏閣の静寂なエネルギーが{dir}方位から吉気を引き込みます。合掌で心を整えて。',
@@ -2078,7 +2127,7 @@ const SPOT_REASON_TEMPLATES = {
   castle:    [ '歴史の気が凝縮された場所。{star}の気と共鳴する城跡。',
                '算命学的に「権威と実力」の場所。仕事運・勝負運の強化に訪れると吉。' ],
   museum:    [ '知識と文化のエネルギーが充満。数秘{nm}の「探求心」と完全一致する場所。' ],
-  viewpoint: [ '高所の気が九星気学の{dir}方位と一致。遠望することで視野と運気が広がります。' ],
+  viewpoint: [ '高所の気が今日の{dir}方位と一致。遠望することで視野と運気が広がります。' ],
   hotspring: [ '温泉の地熱エネルギーが体の邪気を浄化。今日の運気リセットに最適な場所。' ],
   beach:     [ '海のエネルギーが{dir}方位の吉気を運んでくる。波音で心を浄化しましょう。',
                '水の気が{zodiac}の気と調和し、恋愛運と創造力が大幅にUP。' ],
@@ -2106,7 +2155,7 @@ async function fetchLuckySpots(seed, luckyDir) {
     const radius = 3000;
     const query = buildSpotQuery(coords.lat, coords.lon, radius);
     const data = await overpass(query, 18000);
-    const spots = parseSpots(data, coords, radius, seed);
+    const spots = parseSpots(data, coords, radius, seed, luckyDir);
     if (spots.length === 0) { await fetchLuckySpotsWide(seed, luckyDir, resultDiv, subDiv); return; }
     renderLuckySpots(spots, seed, luckyDir, resultDiv, subDiv);
   } catch(e) {
@@ -2120,7 +2169,7 @@ async function fetchLuckySpotsWide(seed, luckyDir, resultDiv, subDiv) {
     const radius = 10000;
     const query = buildSpotQuery(coords.lat, coords.lon, radius);
     const data = await overpass(query, 18000);
-    const spots = parseSpots(data, coords, radius, seed);
+    const spots = parseSpots(data, coords, radius, seed, luckyDir);
     if (spots.length === 0) {
       resultDiv.innerHTML = `<div class="spot-no-gps">📍 10km以内にスポット情報が見つかりませんでした。<br><span style="font-size:.68rem">OpenStreetMapのデータが少ない地域の可能性があります。</span></div>`;
       if (subDiv) subDiv.textContent = 'スポットが見つかりませんでした';
@@ -2136,28 +2185,27 @@ function buildSpotQuery(lat, lon, radius) {
   const ar = `(around:${radius},${lat},${lon})`;
   return `[out:json][timeout:25];\n(\n  node["amenity"="place_of_worship"]["religion"="shinto"]${ar};\n  node["amenity"="place_of_worship"]["religion"="buddhist"]${ar};\n  node["historic"="castle"]${ar};\n  node["historic"="ruins"]${ar};\n  node["leisure"="park"]${ar};\n  node["leisure"="garden"]${ar};\n  node["tourism"="museum"]${ar};\n  node["tourism"="viewpoint"]${ar};\n  node["tourism"="attraction"]${ar};\n  node["amenity"="spa"]${ar};\n  node["natural"="beach"]${ar};\n  node["natural"="peak"]${ar};\n  node["waterway"="waterfall"]${ar};\n  way["amenity"="place_of_worship"]["religion"="shinto"]${ar};\n  way["leisure"="park"]${ar};\n  way["historic"="castle"]${ar};\n  way["tourism"="museum"]${ar};\n  way["natural"="beach"]${ar};\n);\nout body center;`;
 }
-function parseSpots(data, userCoords, radius, seed) {
+function parseSpots(data, userCoords, radius, seed, luckyDir) {
   const elements = data.elements || [];
-  const seen = new Set();
   const results = [];
   for (const el of elements) {
     const tags = el.tags || {};
     const name = tags.name || tags['name:ja'] || tags['name:en'];
-    if (!name || seen.has(name)) continue;
-    seen.add(name);
-    const lat = el.lat || (el.center && el.center.lat);
-    const lon = el.lon || (el.center && el.center.lon);
-    if (!lat || !lon) continue;
-    const dist = calcDist(userCoords.lat, userCoords.lon, lat, lon);
-    const { icon, label, key } = detectSpotCategory(tags);
-    const addr = buildAddress(tags);
-    const distFactor = Math.max(0, 1 - dist / radius);
-    const catBonus = { shrine:12, temple:10, castle:8, garden:8, hotspring:7, waterfall:9, beach:8, park:5, museum:4, viewpoint:5 };
-    const baseScore = 65 + (catBonus[key] || 5) + distFactor * 20;
-    const luckScore = Math.min(99, Math.max(55, Math.round(baseScore + (sRand(seed * 163 + results.length * 59) - 0.5) * 14)));
-    results.push({ name, icon, label, key, addr, dist, lat, lon, tags, luckScore });
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (!name || lat == null || lon == null) continue;
+    results.push({ name, ...detectSpotCategory(tags), addr: buildAddress(tags), dist: calcDist(userCoords.lat, userCoords.lon, lat, lon), dir: dirFrom(userCoords, lat, lon), lat, lon });
   }
-  return results.sort((a, b) => b.luckScore - a.luckScore).slice(0, 15);
+  const catBonus = { shrine:12, temple:10, castle:8, garden:8, hotspring:7, waterfall:9, beach:8, park:5, museum:4, viewpoint:5 };
+  return nearestByName(results).map((x, i) => ({ ...x, luckScore: Math.min(99, Math.max(55, Math.round(
+      58 + (catBonus[x.key] || 5) + (x.dir === luckyDir ? 14 : 0) + Math.max(0, 1 - x.dist / radius) * 12 + (sRand(seed * 163 + i * 59) - 0.5) * 10))) }))
+    .sort((a, b) => b.luckScore - a.luckScore).slice(0, 15);
+}
+// 理由の文。方位にふれる文は、本当にその方位にある時だけ使う
+function spotReason(x, n, luckyDir, d) {
+  const ok = t => !t.includes('{dir}');
+  const own = (SPOT_REASON_TEMPLATES[x.key] || []).filter(ok), list = own.length ? own : GENERIC_REASONS.filter(ok);
+  const v = { tarot: d.tarot.n, nm: d.nm, rune: d.rune.n, star: d.honmei, zodiac: d.zodiac || 'あなたの星座', blood: document.getElementById('blood').value || 'あなた' };
+  return (x.dir === luckyDir ? `今日のラッキー方位（${luckyDir}）にあります。` : '') + list[n % list.length].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 }
 function detectSpotCategory(tags) {
   const amenity  = tags.amenity  || '';
@@ -2184,35 +2232,23 @@ function detectSpotCategory(tags) {
   return { icon:'📍', label:'スポット', key:'park' };
 }
 function renderLuckySpots(spots, seed, luckyDir, resultDiv, subDiv) {
-  const d = computeAll ? computeAll() : {};
-  const tarotName = d.tarot ? d.tarot.n : 'タロット';
-  const nmVal = d.nm || 5;
-  const runeVal = d.rune ? d.rune.n : 'ルーン';
-  const dirVal = luckyDir || '南';
-  const kyuName = document.getElementById('kyusei')?.value || '本命星';
-  function fillReason(tmpl) {
-    return tmpl.replace('{dir}',dirVal).replace('{tarot}',tarotName).replace('{nm}',nmVal).replace('{rune}',runeVal).replace('{star}',kyuName).replace('{zodiac}',document.getElementById('zodiac').value).replace('{blood}',document.getElementById('blood').value);
-  }
-  function getReason(key, idx) {
-    const tmpls = SPOT_REASON_TEMPLATES[key] || GENERIC_REASONS;
-    return fillReason(tmpls[(seed + idx) % tmpls.length]);
-  }
+  const d = computeAll();
   const top3  = spots.slice(0, 3);
   const rest  = spots.slice(3);
   const rankIcons = ['🥇','🥈','🥉'];
   const rankClass = ['rank1','rank2','rank3'];
-  if (subDiv) subDiv.textContent = `${spots.length}件の開運スポットが見つかりました`;
+  if (subDiv) subDiv.textContent = `${spots.length}件の開運スポット（方位は現在地から見た実際の向き）`;
   let html = '';
   top3.forEach((s, i) => {
-    const distStr = s.dist < 1000 ? `${s.dist}m` : `${(s.dist/1000).toFixed(1)}km`;
+    const distStr = `${s.dir}へ ${distText(s.dist)}`;
     const mapUrl  = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
-    const reason  = getReason(s.key, i);
+    const reason  = spotReason(s, seed + i, luckyDir, d);
     const stars   = '★'.repeat(Math.round(s.luckScore / 20)) + '☆'.repeat(5 - Math.round(s.luckScore / 20));
     html += `
     <div class="spot-item ${rankClass[i]}">
-      <div class="spot-rank-label"><span>${rankIcons[i]} 第${i+1}位 開運スポット | ${s.label}</span><span class="spot-dist">📏 ${distStr}</span></div>
+      <div class="spot-rank-label"><span>${rankIcons[i]} 第${i+1}位 開運スポット | ${s.label}</span><span class="spot-dist">${distStr}</span></div>
       <div class="spot-name">${s.icon} ${esc(s.name)}</div>
-      <div class="spot-cat">
+      <div class="spot-cat">${dirBadge(s.dir, luckyDir)}
         <span style="font-size:.68rem;padding:2px 8px;border-radius:10px;background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.3);color:#C4B5FD;margin-right:5px">${s.label}</span>
         <a href="${mapUrl}" target="_blank" rel="noopener" style="font-size:.68rem;color:var(--cyan);text-decoration:none">🗺️ 地図で見る</a>
       </div>
@@ -2224,9 +2260,9 @@ function renderLuckySpots(spots, seed, luckyDir, resultDiv, subDiv) {
   if (rest.length > 0) {
     html += `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:.74rem;color:var(--muted);padding:8px;background:rgba(255,255,255,.03);border-radius:8px;list-style:none">▼ その他の周辺スポット ${rest.length}件を表示</summary><div style="margin-top:6px">`;
     rest.forEach((s) => {
-      const distStr = s.dist < 1000 ? `${s.dist}m` : `${(s.dist/1000).toFixed(1)}km`;
+      const distStr = `${s.dir}へ ${distText(s.dist)}`;
       const mapUrl  = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`;
-      html += `<div class="spot-item"><div class="spot-name">${s.icon} ${esc(s.name)} <span class="spot-dist" style="float:right">${distStr}</span></div><div class="spot-cat"><span style="font-size:.68rem;padding:2px 7px;border-radius:10px;background:rgba(139,92,246,.15);color:#C4B5FD;margin-right:5px">${s.label}</span><a href="${mapUrl}" target="_blank" rel="noopener" style="font-size:.68rem;color:var(--cyan);text-decoration:none">🗺️ 地図</a></div>${s.addr ? `<div class="spot-addr">📍 ${esc(s.addr)}</div>` : ''}</div>`;
+      html += `<div class="spot-item"><div class="spot-name">${s.icon} ${esc(s.name)} <span class="spot-dist" style="float:right">${distStr}</span></div><div class="spot-cat">${dirBadge(s.dir, luckyDir)}<span style="font-size:.68rem;padding:2px 7px;border-radius:10px;background:rgba(139,92,246,.15);color:#C4B5FD;margin-right:5px">${s.label}</span><a href="${mapUrl}" target="_blank" rel="noopener" style="font-size:.68rem;color:var(--cyan);text-decoration:none">🗺️ 地図</a></div>${s.addr ? `<div class="spot-addr">📍 ${esc(s.addr)}</div>` : ''}</div>`;
     });
     html += `</div></details>`;
   }
@@ -2237,6 +2273,7 @@ function renderLuckySpots(spots, seed, luckyDir, resultDiv, subDiv) {
 function calcProfile(bdateStr){
   const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(bdateStr||''); if(!m) return null;
   const y=+m[1], d=new Date(y,m[2]-1,+m[3]);
+  if(y<1900||d.getMonth()!==m[2]-1||d>new Date()) return null;      // 未来や、存在しない日付は受け付けない
   const ky=_epochDay(d)<_termEp(y-1,315)?y-1:y;          // 九星の年は立春で切り替わる（黄経315°は前年春分の周回に属する）
   return { kyusei:KYUSEI_DAY_LIST[((10-ky%9)%9+9)%9],
            eto:_BRANCHES[((y-4)%12+12)%12],
@@ -2259,7 +2296,7 @@ function askProfile(from='fortune'){ _askedFrom=from; switchTab('settings'); doc
 // 生年月日がまだなら、入力画面へ案内する
 function needProfile(from){
   if(hasProfile()) return false;
-  askProfile(from); showErr('先に生年月日を入力して「設定を保存」を押してください'); return true;
+  askProfile(from); showErr(document.getElementById('bdate').value?'生年月日を確認してください（1900年から今日まで）':'先に生年月日を入力して「設定を保存」を押してください'); return true;
 }
 
 // ── 高画質シェアカード（2160×2700px） ──
@@ -2385,7 +2422,8 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updateDT
 document.getElementById('bdate').addEventListener('change',e=>applyProfile(e.target.value));
 ['sei','mei'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ document.getElementById('strokes').value=''; renderStrokes(); }));   // 名前を変えたら古い画数指定は消す
 document.getElementById('strokes').addEventListener('input',renderStrokes);
-SAVED_IDS.forEach(id=>document.getElementById(id).addEventListener('change',()=>{ persist(); renderWho(); }));
+SAVED_IDS.forEach(id=>document.getElementById(id).addEventListener('change',()=>{ persist(); renderWho(); if(!['uname','defloc','budget'].includes(id)) clearResults(); }));
+document.getElementById('bdate').max=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 // ── 紫微斗数 命盤詳細モーダル ──
 function showZiweiChart() {
@@ -2464,7 +2502,7 @@ function showZiweiChart() {
     <div style="max-width:480px;margin:0 auto;background:#14082A;border-radius:12px;border:1px solid rgba(201,168,76,.4);padding:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
         <div style="color:var(--gold);font-size:.95rem;font-weight:bold">🌟 紫微斗数 命盤</div>
-        <button onclick="this.closest('[style*=fixed]').remove()" aria-label="閉じる" style="background:none;border:none;color:var(--muted);font-size:1.3rem;min-width:44px;min-height:44px;cursor:pointer">✕</button>
+        <button aria-label="閉じる" style="background:none;border:none;color:var(--muted);font-size:1.3rem;min-width:44px;min-height:44px;cursor:pointer">✕</button>
       </div>
       <div style="${gridStyle}">${gridCells}</div>
       ${flowInfo}
@@ -2474,11 +2512,29 @@ function showZiweiChart() {
         副星は生年・生月・生時から算出。流日は流年→流月→流日の順で追跡します。
       </div>
     </div>`;
-  document.body.appendChild(modal);
-  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+  const back=document.activeElement, x=modal.querySelector('button');
+  const close=()=>{ modal.remove(); document.body.style.overflow=''; removeEventListener('keydown',key); back?.focus?.(); };
+  const key=e=>{ if(e.key==='Escape') close(); };
+  modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true'); modal.setAttribute('aria-label','紫微斗数 命盤');
+  document.body.appendChild(modal); document.body.style.overflow='hidden'; addEventListener('keydown',key); x.onclick=close; x.focus();
+  modal.addEventListener('click', e=>{ if(e.target===modal) close(); });
 }
 </script>
 <script>
+// ── 新しい版のお知らせ ──
+// ホーム画面アプリは開いたまま残るため、公開日時を比べて新しければ更新ボタンを出す
+const _loaded=Date.parse(document.lastModified); let _checked=0;
+async function checkUpdate(){
+  if(document.hidden||Date.now()-_checked<300000) return; _checked=Date.now();
+  try{
+    const r=await fetch('index.html',{method:'HEAD',cache:'no-store'}), lm=r.headers.get('last-modified');
+    if(!r.ok||!lm||!(Date.parse(lm)>_loaded+1000)||sessionStorage.getItem('lcUpdate')===lm) return;
+    const b=document.getElementById('update-bar'); b.hidden=false;
+    b.onclick=()=>{ sessionStorage.setItem('lcUpdate',lm); location.reload(); };   // 同じ版で何度も出さない
+  }catch(e){}
+}
+setTimeout(checkUpdate,4000); document.addEventListener('visibilitychange',checkUpdate);
+
 // ── PWA Service Worker 登録 ──
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

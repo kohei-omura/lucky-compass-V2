@@ -10,7 +10,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function load(values = {}, now) {
   const v = { bdate: '1990-10-05', btime: '15:30', zodiac: '天秤座', blood: 'O型', eto: '午', kyusei: '一白水星', sei: '山田', mei: '太郎', ...values };
-  const el = id => ({ value: v[id] ?? '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, getContext: () => null });
+  const el = id => ({ value: v[id] ?? '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], querySelector: () => ({}), appendChild() {}, addEventListener() {}, setAttribute() {}, getContext: () => null });
   const els = {};
   const document = { getElementById: id => els[id] ??= el(id), createElement: el, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, body: el('body') };
   const D = now ? class extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return +new Date(now); } } : Date;
@@ -137,4 +137,68 @@ test('アイコン: 参照先のファイルがすべてあり、版の指定が
     .concat(JSON.parse(read('manifest.webmanifest')).icons.map(i => i.src), [...read('sw.js').matchAll(/'\.\/((?:icon|apple)[^']*)'/g)].map(m => m[1]));
   assert.ok(refs.length >= 10);
   for (const r of refs) { const [f, q] = r.split('?'); assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f); assert.equal(q, 'v=3', r); }
+});
+
+test('運勢タブと暦タブで、同じ日の点数・段階・言葉が食い違わない', () => {
+  for (let i = 0; i < 365; i++) {
+    const t = day(2027, 1, 1 + i), f = app.computeAll(t), o = app.getDayInfo(t.getFullYear(), t.getMonth(), t.getDate());
+    assert.equal(o.score, f.total); assert.equal(o.level, f.level);
+    assert.equal(f.total, Math.min(99, f.base + f.adj));
+    if (o.level <= 1) assert.match(f.verdict.v, /末吉/);
+  }
+});
+
+test('生まれた年や月が違えば、日替わりの結果も変わる', () => {
+  const s = b => load({ bdate: b }).combinedSeed(day(2026, 12, 25));
+  assert.equal(new Set(['1990-04-14', '1975-04-14', '1990-01-05', '1990-11-05', '1990-02-05', '1990-12-05'].map(s)).size, 6);
+});
+
+test('ラッキーナンバーは3つとも違う数字（1〜44）', () => {
+  for (let i = 0; i < 1500; i++) {
+    const n = app.getLuckyNumbers(app.combinedSeed(day(2026, 1, 1 + i))).split(' · ').map(Number);
+    assert.equal(new Set(n).size, 3); assert.ok(n.every(x => x >= 1 && x <= 44));
+  }
+});
+
+test('ありえない生年月日は受け付けない', () => {
+  for (const b of ['2099-01-01', '1899-12-31', '0199-04-05', '', '1990-02-31']) assert.equal(app.calcProfile(b), null, b);
+  assert.ok(app.calcProfile('1900-01-01')); assert.ok(app.calcProfile('2024-02-29'));
+});
+
+test('方位: 実際の座標から8方位を求める', () => {
+  const o = { lat: 35, lon: 137 }, k = 0.01, d = (a, b) => app.dirFrom(o, 35 + a * k, 137 + b * k / Math.cos(35 * Math.PI / 180));
+  assert.deepEqual([d(1, 0), d(1, 1), d(0, 1), d(-1, 1), d(-1, 0), d(-1, -1), d(0, -1), d(1, -1)], ['北', '北東', '東', '南東', '南', '南西', '西', '北西']);
+  assert.equal(app.dirFrom({ lat: 35.6812, lon: 139.7671 }, 35.7148, 139.7967), '北東');   // 東京駅 → 浅草寺
+});
+
+test('スポット・飲食店: 方位は実際の向きだけを書き、同じ店名は近い方を残す', () => {
+  const c = { lat: 35, lon: 137 }, el = (name, lat, lon, tags) => ({ lat, lon, tags: { name, ...tags } }), shrine = { amenity: 'place_of_worship', religion: 'shinto' };
+  const spots = app.parseSpots({ elements: [el('北の社', 35.01, 137, shrine), el('南の社', 34.99, 137, shrine)] }, c, 3000, 5, '南');
+  assert.equal(spots[0].name, '南の社'); assert.equal(spots[0].dir, '南'); assert.equal(spots[1].dir, '北');
+  for (let i = 0; i < 12; i++) {
+    assert.match(app.spotReason({ key: 'shrine', dir: '南' }, i, '南', app.computeAll()), /ラッキー方位（南）/);
+    assert.doesNotMatch(app.spotReason({ key: 'viewpoint', dir: '北' }, i, '南', app.computeAll()), /方位|\{/);
+  }
+  const r = app.parseOverpassResults({ elements: [el('同じ店', 35.004, 137, { amenity: 'cafe' }), el('同じ店', 35.001, 137, { amenity: 'cafe' })] }, c, 1000);
+  assert.equal(r.length, 1); assert.ok(r[0].dist < 150);
+});
+
+test('時間の案内: 今・次・終了を正しく示す', () => {
+  const h = [{ time: '14:00-16:00' }, { time: '06:00-08:00' }, { time: '18:00-20:00' }], at = (H, M) => app.nextLucky(h, new Date(2026, 11, 25, H, M));
+  assert.equal(at(5, 0), '次は 06:00 から（あと1時間）');
+  assert.equal(at(7, 59), 'いまがラッキータイム（08:00 まで）');
+  assert.equal(at(8, 0), '次は 14:00 から（あと6時間）');
+  assert.equal(at(17, 45), '次は 18:00 から（あと15分）');
+  assert.equal(at(20, 0), '今日のラッキータイムは終わりました');
+});
+
+test('地図の検索: 混雑（429・5xx）の時だけ1回やり直す', async () => {
+  const run = async codes => {
+    const c = load(); let n = 0;
+    c.AbortSignal = { timeout: () => null }; c.setTimeout = f => f();
+    c.fetch = async () => { const s = codes[n++]; return { ok: s === 200, status: s, json: async () => ({ elements: [] }) }; };
+    const r = await c.overpass('q' + codes, 1000).then(() => 'ok', () => 'ng'); return r + n;
+  };
+  assert.equal(await run([200]), 'ok1'); assert.equal(await run([504, 200]), 'ok2');
+  assert.equal(await run([429, 429, 200]), 'ng2'); assert.equal(await run([400, 200]), 'ng1');
 });
