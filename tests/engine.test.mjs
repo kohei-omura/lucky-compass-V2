@@ -14,7 +14,7 @@ function load(values = {}, now) {
   const els = {};
   const document = { getElementById: id => els[id] ??= el(id), createElement: el, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, body: el('body') };
   const D = now ? class extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return +new Date(now); } } : Date;
-  const c = { document, console, Math, Date: D, setInterval() {}, setTimeout() {}, navigator: {}, screen: {}, devicePixelRatio: 1, localStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: true }), addEventListener() {}, innerWidth: 375, innerHeight: 800 };
+  const c = { document, console, Math, Date: D, setInterval() {}, setTimeout() {}, navigator: {}, screen: {}, devicePixelRatio: 1, btoa, atob, localStorage: { length: 0, key: () => null, getItem: () => null, setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} }, matchMedia: () => ({ matches: true }), addEventListener() {}, innerWidth: 375, innerHeight: 800 };
   vm.createContext(c); vm.runInContext(script, c); return c;
 }
 const app = load();
@@ -119,4 +119,22 @@ test('公開ファイルに個人の初期値を入れない', () => {
     assert.doesNotMatch(html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0], /value=/, id);
   for (const id of ['zodiac', 'blood', 'eto', 'kyusei'])
     assert.match(html.match(new RegExp(`<select id="${id}">[\\s\\S]*?</select>`))[0], /<option value="" selected>/, id);
+});
+
+test('引き継ぎコード: 自分の設定だけを壊さず運ぶ', () => {
+  const box = o => { const m = new Map(Object.entries(o)); return { m, get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+  const make = (storage, codePrefix = 'LUCKYCOMPASS-MOVE1:') => app.createMove({ codePrefix, keyPrefixes: ['luckyCompass.'], storage });
+  const data = '{"uname":"山田🔮","games":["原神"]}';
+  const from = make(box({ 'luckyCompass.v1': data, other_app: 'x' })), dest = box({}), to = make(dest);
+  assert.equal(to.apply('貼り付け: ' + from.code() + '\n'), 1);
+  assert.deepEqual([...dest.m], [['luckyCompass.v1', data]]);
+  for (const bad of ['', 'ただの文章', 'LUCKYCOMPASS-MOVE1:壊れた', make(box({ 'luckyCompass.v1': data }), 'OTHER-MOVE1:').code()]) assert.equal(to.apply(bad), 0);
+});
+
+test('アイコン: 参照先のファイルがすべてあり、版の指定がそろっている', () => {
+  const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const refs = [...html.matchAll(/<link rel="[^"]*icon"[^>]*href="([^"]+)"/g)].map(m => m[1])
+    .concat(JSON.parse(read('manifest.webmanifest')).icons.map(i => i.src), [...read('sw.js').matchAll(/'\.\/((?:icon|apple)[^']*)'/g)].map(m => m[1]));
+  assert.ok(refs.length >= 10);
+  for (const r of refs) { const [f, q] = r.split('?'); assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f); assert.equal(q, 'v=3', r); }
 });
