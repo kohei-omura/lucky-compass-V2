@@ -16,9 +16,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lucky Compass">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="alternate icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=3">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="icon-32.png?v=3">
 <style>
 :root {
   --gold:#C9A84C; --gold-light:#F0D080; --gold-dark:#8A6A1A;
@@ -194,6 +194,13 @@ option{background:#1A0A2E}
 .sm-name{display:flex;gap:10px;justify-content:center;margin:12px 0 8px;text-align:center}
 .sm-name b{display:block;font-size:1.5rem;line-height:1.3;color:var(--text)}
 .sm-row{display:grid;grid-template-columns:3em 3.2em 2.6em 1fr;gap:6px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);color:var(--text);font-variant-numeric:tabular-nums}
+.toast{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(84px + var(--sab));max-width:480px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#1D3A2C;border:1px solid rgba(80,200,120,.5);color:#C9F5D8;font-size:.8rem;line-height:1.6;text-align:center;box-shadow:var(--shadow);display:none}
+.toast.show{display:block}
+.move-t{font-size:.9rem;font-weight:700;color:var(--gold-light);text-align:center}
+.move-d{font-size:.76rem;line-height:1.75;color:var(--muted);text-align:center;margin:6px 0 4px}
+.move-d ol{margin:6px 0 6px 1.5em;color:var(--text)} .move-d b{color:var(--text)}
+.move-ta{width:100%;margin-top:10px;padding:10px;font-size:16px;border-radius:10px;border:1px solid rgba(201,168,76,.3);background:rgba(255,255,255,.06);color:var(--text)}
+.share-btn.ghost{border-color:rgba(255,255,255,.18);color:var(--muted)}
 .btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .gbtn{padding:7px 11px;border-radius:20px;font-size:.72rem;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--muted);transition:background .2s,color .2s}
 .gbtn.on{border-color:rgba(77,200,224,.45);background:rgba(77,200,224,.2);color:#9BE8F7}
@@ -326,9 +333,11 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
   <button class="tb" role="tab" aria-selected="false" data-tab="settings" onclick="switchTab('settings')"><i>⚙️</i>設定</button>
 </nav>
 
-<div class="err" id="errmsg"></div>
+<div class="err" id="errmsg" role="alert"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <div class="tc active" id="tc-fortune">
+  <div id="movebar"></div>
   <div class="scard" id="welcome" hidden>
     <div class="sc-title">✨ はじめに</div>
     <p style="font-size:.84rem;line-height:1.8;text-align:center">生年月日を入れると、あなた専用の運勢を占えます。<br><span style="font-size:.72rem;color:var(--muted)">入力内容はこの端末にだけ保存されます</span></p>
@@ -508,6 +517,15 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
   </div>
   <button class="main-btn" style="background:linear-gradient(135deg,#2D1B5E,#4A3080,#2D1B5E)" onclick="saveSettings()">設定を保存</button>
   <div id="saved-msg" style="text-align:center;color:var(--green);font-size:.78rem;display:none">✅ 保存しました</div>
+  <div class="scard">
+    <div class="sc-title">📲 アプリの入れ直し（引き継ぎ）</div>
+    <div class="move-d" style="text-align:left">アイコンを新しくする時などに入れ直しても、設定と選んだゲームをそのまま運べます。
+      <ol><li>ここで「コピー」を押す</li><li>Safariで開いて「ホーム画面に追加」</li><li>新しいアプリで「貼り付けて引き継ぐ」</li><li>戻ったのを確かめてから、古いアプリを削除</li></ol>
+      コードには生年月日と名前が入ります。この端末のクリップボードだけを通るので、<b>LINEなどには貼らないでください。</b></div>
+    <div class="btn-row"><button type="button" class="share-btn" onclick="Move.copy()">📦 引き継ぎコードをコピー</button>
+      <button type="button" class="share-btn ghost" onclick="Move.paste('movepaste_s')">📥 貼り付けて引き継ぐ</button></div>
+    <textarea id="movepaste_s" class="move-ta" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付けてから、もう一度押してください" style="display:none"></textarea>
+  </div>
 </div>
 
 </div>
@@ -982,6 +1000,7 @@ async function geocodeManual() {
 }
 // 外部データ（OpenStreetMap）や入力欄の文字をHTMLへ入れる前に必ず通す
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),5000)}
 function showErr(msg){const e=document.getElementById('errmsg');e.textContent=msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),4000)}
 
 // ── CORE DIVINATION ENGINE ──
@@ -1851,7 +1870,7 @@ function saveSettings(){
   if(ok&&!coords){ locName=document.getElementById('defloc').value; document.getElementById('situation').value=locName; }
   m.textContent=ok?'✅ この端末に保存しました':'⚠️ 保存できませんでした（プライベートブラウズ等の可能性）';
   m.style.color=ok?'var(--green)':'#FF8080'; m.style.display='block';
-  renderWho(); renderCalendar();
+  renderWho(); renderCalendar(); Move.renderBar('movebar');
   setTimeout(()=>m.style.display='none',2500);
   const go=_askedFrom; _askedFrom='';      // 案内から来た時は、保存したらそのまま占う
   if(ok&&go){ switchTab(go); ({fortune:runFortune,gacha:runGacha,daily:runDaily})[go]?.(); }
@@ -2281,9 +2300,82 @@ function shareCard(btn){
   const a=document.createElement('a'), u=URL.createObjectURL(_cardBlob); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),5000);
 }
 
+/* MOVE-BEGIN ---------- 引き継ぎコード（ヒキツギ） ----------
+   ホーム画面アプリを入れ直す時に、端末の保存データ（トークン・設定・記録）を、
+   端末内のクリップボードだけで新しいアプリへ丸ごと運ぶ。ファイルにも外部にも出さない。
+   使い方: window.Move = createMove({appName, codePrefix, keyPrefixes, isFresh, notify}); Move.renderBar('movebar'); */
+(function(root){
+  'use strict';
+  function b64e(s){ return btoa(unescape(encodeURIComponent(s))); }
+  function b64d(s){ return decodeURIComponent(escape(atob(s))); }
+  function createMove(o){
+    o = o || {};
+    var P = o.codePrefix || 'APP-MOVE1:', KP = o.keyPrefixes || [], name = o.appName || 'アプリ';
+    var note = o.notify || function(m){ try{ alert(m); }catch(e){} };
+    var ls = o.storage || root.localStorage;
+    function ours(k){ return !!k && KP.some(function(p){ return k.indexOf(p) === 0; }); }
+    function snapshot(){ var st = {}; for (var i = 0; i < ls.length; i++){ var k = ls.key(i); if (ours(k)) st[k] = ls.getItem(k); } return st; }
+    function code(){ return P + b64e(JSON.stringify({ at: new Date().toISOString(), store: snapshot() })); }
+    function parse(raw){
+      raw = String(raw || ''); var i = raw.indexOf(P); if (i < 0) return null;
+      try{ var d = JSON.parse(b64d(raw.slice(i + P.length).replace(/\s/g, '')));
+           return d && d.store && typeof d.store === 'object' ? d : null; }catch(e){ return null; }
+    }
+    function apply(raw){
+      var d = parse(raw); if (!d) return 0; var n = 0;
+      Object.keys(d.store).forEach(function(k){
+        if (!ours(k) || typeof d.store[k] !== 'string') return;
+        try{ ls.setItem(k, d.store[k]); n++; }catch(e){}
+      });
+      return n;
+    }
+    function copyFallback(t){
+      try{ var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+           ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta);
+           ta.select(); ta.setSelectionRange(0, t.length); var ok = document.execCommand('copy'); ta.remove(); return ok; }
+      catch(e){ return false; }
+    }
+    function copy(){
+      var c = code(), n = Object.keys(parse(c).store).length;
+      var done = function(ok){ note(ok ? ('引き継ぎコードをコピーしました（' + n + '項目）。新しいアプリで「貼り付けて引き継ぐ」を押してください') : 'コピーできませんでした'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(function(){ done(true); }, function(){ done(copyFallback(c)); });
+      else done(copyFallback(c));
+    }
+    function paste(taId){
+      var ta = taId && document.getElementById(taId), typed = ta && ta.value.trim();
+      var read = typed ? Promise.resolve(typed)
+        : (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText().catch(function(){ return ''; }) : Promise.resolve(''));
+      return read.then(function(raw){
+        var n = apply(raw);
+        if (!n){ if (ta){ ta.style.display = ''; ta.focus(); } note('引き継ぎコードが見つかりません。下の欄に長押しで貼り付けてから、もう一度押してください'); return 0; }
+        var clear = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText('').catch(function(){}) : Promise.resolve();
+        return clear.then(function(){ note('引き継ぎました（' + n + '項目）。読み込み直します'); setTimeout(function(){ location.reload(); }, 1200); return n; });
+      });
+    }
+    function renderBar(elId){
+      var el = document.getElementById(elId || 'movebar'); if (!el) return;
+      var fresh = false; try{ fresh = (o.isFresh ? o.isFresh() : !Object.keys(snapshot()).length) && !sessionStorage.getItem(P + 'off'); }catch(e){}
+      if (!fresh){ el.innerHTML = ''; return; }
+      var id = (elId || 'movebar') + '_ta';
+      el.innerHTML = '<div class="scard movecard"><div class="move-t">📲 前のアプリから引き継ぎますか？</div>'
+        + '<div class="move-d">前の' + name + 'の「⚙️ 設定」→「引き継ぎコードをコピー」を押してから、ここで貼り付けます。</div>'
+        + '<div class="btn-row"><button type="button" class="share-btn" data-move="paste">📥 貼り付けて引き継ぐ</button>'
+        + '<button type="button" class="share-btn ghost" data-move="close">閉じる</button></div>'
+        + '<textarea id="' + id + '" class="move-ta" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付け" style="display:none"></textarea></div>';
+      el.querySelector('[data-move=paste]').onclick = function(){ paste(id); };
+      el.querySelector('[data-move=close]').onclick = function(){ try{ sessionStorage.setItem(P + 'off', '1'); }catch(e){} renderBar(elId); };
+    }
+    return { code: code, parse: parse, apply: apply, copy: copy, paste: paste, renderBar: renderBar, snapshot: snapshot };
+  }
+  root.createMove = createMove;
+})(typeof window !== 'undefined' ? window : globalThis);
+/* MOVE-END */
+// 運ぶのは自分のキーだけ（同じドメインに別のアプリもあるため）
+const Move=createMove({ appName:'Lucky Compass', codePrefix:'LUCKYCOMPASS-MOVE1:', keyPrefixes:['luckyCompass.'], isFresh:()=>!hasProfile(), notify:toast });
+
 // ── Init ──
 restore();
-renderGameSelector(); renderWho(); renderStrokes(); updateDT(); setInterval(updateDT,30000);
+Move.renderBar('movebar'); renderGameSelector(); renderWho(); renderStrokes(); updateDT(); setInterval(updateDT,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updateDT(); });
 document.getElementById('bdate').addEventListener('change',e=>applyProfile(e.target.value));
 ['sei','mei'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ document.getElementById('strokes').value=''; renderStrokes(); }));   // 名前を変えたら古い画数指定は消す

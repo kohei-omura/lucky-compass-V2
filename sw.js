@@ -1,9 +1,9 @@
 // Lucky Compass Service Worker
 // 更新時は VERSION を上げる（古いキャッシュは自動で消える）
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'lucky-compass-' + VERSION;
 const FONTS = 'lucky-compass-fonts';
-const SHELL = ['./index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const SHELL = ['./index.html', './manifest.webmanifest', './icon.svg?v=3', './icon-192.png?v=3', './icon-512.png?v=3', './icon-maskable-512.png?v=3', './apple-touch-icon.png?v=3'];
 const NAV_TIMEOUT = 3000;
 
 self.addEventListener('install', e => {
