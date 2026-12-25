@@ -199,7 +199,8 @@ option{background:#1A0A2E}
 .move-t{font-size:.9rem;font-weight:700;color:var(--gold-light);text-align:center}
 .move-d{font-size:.76rem;line-height:1.75;color:var(--muted);text-align:center;margin:6px 0 4px}
 .move-d ol{margin:6px 0 6px 1.5em;color:var(--text)} .move-d b{color:var(--text)}
-.move-ta{width:100%;margin-top:10px;padding:10px;font-size:16px;border-radius:10px;border:1px solid rgba(201,168,76,.3);background:rgba(255,255,255,.06);color:var(--text)}
+.move-l{display:block;margin-top:16px;font-size:.8rem;font-weight:700;color:var(--gold-light);text-align:center}
+.move-ta{width:100%;margin-top:8px;padding:12px;font-size:16px;border-radius:12px;border:2px dashed rgba(240,208,128,.6);background:rgba(255,255,255,.06);color:var(--text)}
 .share-btn.ghost{border-color:rgba(255,255,255,.18);color:var(--muted)}
 .btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .gbtn{padding:7px 11px;border-radius:20px;font-size:.72rem;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--muted);transition:background .2s,color .2s}
@@ -311,6 +312,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
   <p class="hero-dir" id="hero-dir" aria-live="polite"></p>
 </header>
 
+<div id="movebar"></div>
 <div class="info-bar">
   <div class="info-chip"><div class="ic-label">📅 日時</div><div class="ic-val" id="dt">--</div></div>
   <div class="info-chip"><div class="ic-label">☯ 六曜</div><div class="ic-val" id="ry">--</div></div>
@@ -337,7 +339,6 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 <div class="toast" id="toast" role="status"></div>
 
 <div class="tc active" id="tc-fortune">
-  <div id="movebar"></div>
   <div class="scard" id="welcome" hidden>
     <div class="sc-title">✨ はじめに</div>
     <p style="font-size:.84rem;line-height:1.8;text-align:center">生年月日を入れると、あなた専用の運勢を占えます。<br><span style="font-size:.72rem;color:var(--muted)">入力内容はこの端末にだけ保存されます</span></p>
@@ -464,6 +465,7 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 </div>
 
 <div class="tc" id="tc-settings">
+  <div class="btn-row" style="margin:0 0 12px"><button type="button" class="share-btn" onclick="document.getElementById('move-card').scrollIntoView({block:'start'})">📲 引き継ぎ（コピー・貼り付け）</button></div>
   <div class="scard">
     <div class="sc-title">🔮 占う人の情報</div>
     <div class="fr">
@@ -517,14 +519,15 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
   </div>
   <button class="main-btn" style="background:linear-gradient(135deg,#2D1B5E,#4A3080,#2D1B5E)" onclick="saveSettings()">設定を保存</button>
   <div id="saved-msg" style="text-align:center;color:var(--green);font-size:.78rem;display:none">✅ 保存しました</div>
-  <div class="scard">
+  <div class="scard" id="move-card">
     <div class="sc-title">📲 アプリの入れ直し（引き継ぎ）</div>
     <div class="move-d" style="text-align:left">アイコンを新しくする時などに入れ直しても、設定と選んだゲームをそのまま運べます。
-      <ol><li>ここで「コピー」を押す</li><li>Safariで開いて「ホーム画面に追加」</li><li>新しいアプリで「貼り付けて引き継ぐ」</li><li>戻ったのを確かめてから、古いアプリを削除</li></ol>
+      <ol><li>ここで「コピー」を押す</li><li>Safariで開いて「ホーム画面に追加」</li><li>新しいアプリの貼り付け欄に、コードを貼り付ける</li><li>戻ったのを確かめてから、古いアプリを削除</li></ol>
       コードには生年月日と名前が入ります。この端末のクリップボードだけを通るので、<b>LINEなどには貼らないでください。</b></div>
-    <div class="btn-row"><button type="button" class="share-btn" onclick="Move.copy()">📦 引き継ぎコードをコピー</button>
-      <button type="button" class="share-btn ghost" onclick="Move.paste('movepaste_s')">📥 貼り付けて引き継ぐ</button></div>
-    <textarea id="movepaste_s" class="move-ta" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付けてから、もう一度押してください" style="display:none"></textarea>
+    <div class="btn-row"><button type="button" class="share-btn" onclick="Move.copy()">📦 引き継ぎコードをコピー</button></div>
+    <label class="move-l" for="movepaste_s">📥 貼り付け欄（新しいアプリで使います）</label>
+    <textarea id="movepaste_s" class="move-ta" rows="3" autocomplete="off" oninput="moveTyped(this)" placeholder="ここを長押しして「ペースト」"></textarea>
+    <div class="btn-row"><button type="button" class="share-btn ghost" onclick="Move.paste('movepaste_s')">📥 貼り付けて引き継ぐ</button></div>
   </div>
 </div>
 
@@ -2347,7 +2350,7 @@ function shareCard(btn){
         : (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText().catch(function(){ return ''; }) : Promise.resolve(''));
       return read.then(function(raw){
         var n = apply(raw);
-        if (!n){ if (ta){ ta.style.display = ''; ta.focus(); } note('引き継ぎコードが見つかりません。下の欄に長押しで貼り付けてから、もう一度押してください'); return 0; }
+        if (!n){ if (ta) ta.focus(); note('引き継ぎコードが見つかりません。前のアプリでコピーし直してから、貼り付け欄を長押しして「ペースト」を選んでください'); return 0; }
         var clear = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText('').catch(function(){}) : Promise.resolve();
         return clear.then(function(){ note('引き継ぎました（' + n + '項目）。読み込み直します'); setTimeout(function(){ location.reload(); }, 1200); return n; });
       });
@@ -2358,10 +2361,10 @@ function shareCard(btn){
       if (!fresh){ el.innerHTML = ''; return; }
       var id = (elId || 'movebar') + '_ta';
       el.innerHTML = '<div class="scard movecard"><div class="move-t">📲 前のアプリから引き継ぎますか？</div>'
-        + '<div class="move-d">前の' + name + 'の「⚙️ 設定」→「引き継ぎコードをコピー」を押してから、ここで貼り付けます。</div>'
+        + '<div class="move-d">前の' + name + 'の「⚙️ 設定」→「引き継ぎコードをコピー」を押してから、下の欄を長押しして「ペースト」を選びます。</div>'
+        + '<textarea id="' + id + '" class="move-ta" rows="3" aria-label="引き継ぎコードの貼り付け欄" autocomplete="off" oninput="moveTyped(this)" placeholder="ここを長押しして「ペースト」"></textarea>'
         + '<div class="btn-row"><button type="button" class="share-btn" data-move="paste">📥 貼り付けて引き継ぐ</button>'
-        + '<button type="button" class="share-btn ghost" data-move="close">閉じる</button></div>'
-        + '<textarea id="' + id + '" class="move-ta" rows="3" aria-label="引き継ぎコード" placeholder="自動で読めない時は、ここに長押しで貼り付け" style="display:none"></textarea></div>';
+        + '<button type="button" class="share-btn ghost" data-move="close">閉じる</button></div></div>';
       el.querySelector('[data-move=paste]').onclick = function(){ paste(id); };
       el.querySelector('[data-move=close]').onclick = function(){ try{ sessionStorage.setItem(P + 'off', '1'); }catch(e){} renderBar(elId); };
     }
@@ -2372,6 +2375,8 @@ function shareCard(btn){
 /* MOVE-END */
 // 運ぶのは自分のキーだけ（同じドメインに別のアプリもあるため）
 const Move=createMove({ appName:'Lucky Compass', codePrefix:'LUCKYCOMPASS-MOVE1:', keyPrefixes:['luckyCompass.'], isFresh:()=>!hasProfile(), notify:toast });
+// 貼り付け欄に正しいコードが入ったら、ボタンを押さなくても引き継ぐ
+function moveTyped(ta){ if(Move.parse(ta.value)) Move.paste(ta.id); }
 
 // ── Init ──
 restore();
