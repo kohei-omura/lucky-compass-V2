@@ -1,6 +1,6 @@
 // Lucky Compass Service Worker
 // 更新時は VERSION を上げる（古いキャッシュは自動で消える）
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'lucky-compass-' + VERSION;
 const FONTS = 'lucky-compass-fonts';
 const SHELL = ['./index.html', './manifest.webmanifest', './icon.svg?v=3', './icon-192.png?v=3', './icon-512.png?v=3', './icon-maskable-512.png?v=3', './apple-touch-icon.png?v=3'];
@@ -22,7 +22,7 @@ self.addEventListener('activate', e => {
 // 画面: ネット優先。取得できたらキャッシュも最新に差し替え、3秒待っても来なければ保存済みを表示する
 async function navigate(e) {
   const cache = await caches.open(CACHE);
-  const net = fetch(e.request).then(async res => {
+  const net = fetch(e.request, { cache: 'no-cache' }).catch(() => fetch(e.request)).then(async res => {
     if (res.ok && !res.redirected) await cache.put('./index.html', res.clone());
     return res;
   });
@@ -46,7 +46,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate') return e.respondWith(navigate(e));
+  // アプリの画面だけを扱う（画像などを直接開いた時に、オフライン用の画面を上書きしないため）
+  const root = new URL(self.registration.scope).pathname;
+  if (req.mode === 'navigate') return url.pathname === root || url.pathname === root + 'index.html' ? e.respondWith(navigate(e)) : undefined;
   if (url.origin === location.origin) return e.respondWith(cacheFirst(e, CACHE));
   if (url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com') return e.respondWith(cacheFirst(e, FONTS));
   // 地図API (Overpass/Nominatim) 等は常に最新を取得（キャッシュしない）
