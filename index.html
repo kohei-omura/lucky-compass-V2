@@ -92,7 +92,7 @@ h1{font-family:'Cinzel',serif;font-size:1.9rem;font-weight:700;background:linear
 .ic-val{color:var(--text);font-weight:700;font-size:.76rem}
 /* ── ナビ: スマホは下部固定、PCは上部 ── */
 .tab-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:2px;
-  padding:6px 8px calc(6px + var(--sab));background:rgba(12,7,26,.82);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  padding:6px 8px calc(6px + var(--sab));background:rgba(12,7,26,.95);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
   border-top:1px solid rgba(201,168,76,.22)}
 .tb{flex:1 1 0;max-width:110px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   background:none;border:none;border-radius:14px;color:var(--muted);font-size:.68rem;font-family:inherit;cursor:pointer;transition:background .2s,color .2s,transform .12s}
@@ -217,7 +217,7 @@ option{background:#1A0A2E}
 .li-cat{font-size:.68rem;color:var(--muted);letter-spacing:.08em}
 .li-name{font-size:.82rem;color:var(--text)}
 .err{background:rgba(255,100,100,.1);border:1px solid rgba(255,100,100,.3);border-radius:12px;padding:12px;text-align:center;color:#FF8080;font-size:.8rem;margin:10px 0;display:none}
-.err.show{display:block}
+.err.show{display:block;position:fixed;z-index:60;left:16px;right:16px;top:calc(12px + var(--sat));max-width:480px;margin:0 auto;background:#3A1220;box-shadow:var(--shadow)}
 #game-selector{display:flex;flex-wrap:wrap;gap:5px}
 .pbar-wrap{margin-bottom:12px}
 .pbar-hdr{display:flex;justify-content:space-between;margin-bottom:4px}
@@ -329,13 +329,18 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
 <div class="err" id="errmsg"></div>
 
 <div class="tc active" id="tc-fortune">
-  <button class="main-btn" onclick="runFortune()">✨ 今日の運勢を占う ✨</button>
-  <div class="who"><span id="who"></span><button type="button" onclick="switchTab('settings')">変更</button></div>
+  <div class="scard" id="welcome" hidden>
+    <div class="sc-title">✨ はじめに</div>
+    <p style="font-size:.84rem;line-height:1.8;text-align:center">生年月日を入れると、あなた専用の運勢を占えます。<br><span style="font-size:.72rem;color:var(--muted)">入力内容はこの端末にだけ保存されます</span></p>
+    <button type="button" class="main-btn" style="margin-bottom:0" onclick="askProfile()">🔮 占う人の情報を入力</button>
+  </div>
+  <button class="main-btn" id="run-btn" onclick="runFortune()">✨ 今日の運勢を占う ✨</button>
+  <div class="who" id="who-row"><span id="who"></span><button type="button" onclick="switchTab('settings')">変更</button></div>
   <details class="kaiun-month" id="loc-fold">
     <summary>📍 場所の設定・周辺の飲食店</summary>
     <div class="kaiun-month-body" style="padding-top:12px">
     <div class="fg full" style="margin-top:6px"><label for="situation">場所・状況</label>
-      <input type="text" id="situation" placeholder="例：宮崎市 イオンモール" value="宮崎市 イオンモール">
+      <input type="text" id="situation" placeholder="例：名古屋駅">
     </div>
   <div style="margin:14px 0" id="location-card">
     <div style="font-size:.7rem;color:var(--gold);letter-spacing:.12em;margin-bottom:12px;text-align:center">📡 現在地から周辺のお店・開運スポットを探す</div>
@@ -453,13 +458,13 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
   <div class="scard">
     <div class="sc-title">🔮 占う人の情報</div>
     <div class="fr">
-      <div class="fg"><label for="bdate">生年月日</label><input type="date" id="bdate" value="1993-04-14"></div>
-      <div class="fg"><label for="btime">出生時刻</label><input type="time" id="btime" value="06:18"></div>
+      <div class="fg"><label for="bdate">生年月日（必須）</label><input type="date" id="bdate" required></div>
+      <div class="fg"><label for="btime">出生時刻（任意）</label><input type="time" id="btime"></div>
     </div>
     <div class="fr">
       <div class="fg"><label for="zodiac">星座</label>
         <select id="zodiac">
-          <option value="牡羊座" selected>牡羊座 ♈</option><option value="牡牛座">牡牛座 ♉</option>
+          <option value="" selected>—</option><option value="牡羊座">牡羊座 ♈</option><option value="牡牛座">牡牛座 ♉</option>
           <option value="双子座">双子座 ♊</option><option value="蟹座">蟹座 ♋</option>
           <option value="獅子座">獅子座 ♌</option><option value="乙女座">乙女座 ♍</option>
           <option value="天秤座">天秤座 ♎</option><option value="蠍座">蠍座 ♏</option>
@@ -469,37 +474,37 @@ footer{text-align:center;position:relative;z-index:1;padding:18px 0 calc(84px + 
       </div>
       <div class="fg"><label for="blood">血液型</label>
         <select id="blood">
-          <option>A型</option><option selected>B型</option><option>O型</option><option>AB型</option>
+          <option value="" selected>未選択</option><option>A型</option><option>B型</option><option>O型</option><option>AB型</option>
         </select>
       </div>
     </div>
     <div class="fr">
       <div class="fg"><label for="eto">干支</label>
         <select id="eto">
-          <option>子</option><option>丑</option><option>寅</option><option>卯</option>
+          <option value="" selected>—</option><option>子</option><option>丑</option><option>寅</option><option>卯</option>
           <option>辰</option><option>巳</option><option>午</option><option>未</option>
-          <option>申</option><option value="酉" selected>酉</option><option>戌</option><option>亥</option>
+          <option>申</option><option>酉</option><option>戌</option><option>亥</option>
         </select>
       </div>
       <div class="fg"><label for="kyusei">九星</label>
       <select id="kyusei">
-        <option>一白水星</option><option>二黒土星</option><option>三碧木星</option><option>四緑木星</option>
-        <option>五黄土星</option><option>六白金星</option><option selected>七赤金星</option><option>八白土星</option><option>九紫火星</option>
+        <option value="" selected>—</option><option>一白水星</option><option>二黒土星</option><option>三碧木星</option><option>四緑木星</option>
+        <option>五黄土星</option><option>六白金星</option><option>七赤金星</option><option>八白土星</option><option>九紫火星</option>
       </select>
       </div>
           </div>
-    <div style="font-size:.7rem;color:var(--muted);line-height:1.6">星座・干支・九星は、生年月日を変えると自動で入ります（手直しもできます）</div>
+    <div style="font-size:.7rem;color:var(--muted);line-height:1.6">星座・干支・九星は、生年月日を入れると自動で決まります（手直しもできます）。入力内容はこの端末にだけ保存され、外部には送りません。</div>
   </div>
   <div class="scard">
     <div class="sc-title">⚙️ 名前と場所</div>
-    <div class="fg" style="margin-bottom:10px"><label for="uname">名前（任意）</label><input id="uname" value="大村晃平" placeholder="あなたの名前"></div>
+    <div class="fg" style="margin-bottom:10px"><label for="uname">名前（任意）</label><input id="uname" autocomplete="name" placeholder="呼び名（結果とあいさつに表示）"></div>
     <div class="fr" style="margin-bottom:10px">
-      <div class="fg"><label for="sei">姓</label><input id="sei" value="大村"></div>
-      <div class="fg"><label for="mei">名</label><input id="mei" value="晃平"></div>
+      <div class="fg"><label for="sei">姓</label><input id="sei" autocomplete="family-name"></div>
+      <div class="fg"><label for="mei">名</label><input id="mei" autocomplete="given-name"></div>
     </div>
     <div id="stroke-info" aria-live="polite" style="font-size:.76rem;color:var(--gold-light);margin:-2px 0 10px;line-height:1.6"></div>
     <div class="fg" style="margin-bottom:10px"><label for="strokes">画数の指定（任意・旧字体で数えたい時など）</label><input id="strokes" inputmode="text" autocomplete="off" placeholder="例：3,7,10,5（姓名の文字順）"></div>
-    <div class="fg"><label for="defloc">デフォルト場所</label><input id="defloc" value="宮崎市 イオンモール"></div>
+    <div class="fg"><label for="defloc">いつもの場所（任意）</label><input id="defloc" placeholder="例：名古屋駅"></div>
   </div>
   <button class="main-btn" style="background:linear-gradient(135deg,#2D1B5E,#4A3080,#2D1B5E)" onclick="saveSettings()">設定を保存</button>
   <div id="saved-msg" style="text-align:center;color:var(--green);font-size:.78rem;display:none">✅ 保存しました</div>
@@ -541,7 +546,7 @@ for(let i=0;i<2;i++){const e=document.createElement('div');e.className='shoot';e
 document.getElementById('hero-ring').innerHTML='<circle cx="100" cy="100" r="96" fill="none" stroke="#C9A84C" stroke-opacity=".55"/><circle cx="100" cy="100" r="76" fill="none" stroke="#C9A84C" stroke-opacity=".3"/>'
   +[...'♈♉♊♋♌♍♎♏♐♑♒♓'].map((z,i)=>`<text x="100" y="18.5" text-anchor="middle" font-size="12.5" fill="#F0D080" transform="rotate(${i*30} 100 100)">${z}\uFE0E</text><path d="M100 4V24" stroke="#C9A84C" stroke-opacity=".35" transform="rotate(${i*30+15} 100 100)"/>`).join('');
 
-let coords=null, locName='宮崎市 イオンモール';
+let coords=null, locName='';
 let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
 let selGames=new Set(['ウマ娘','ブルアカ','原神','崩壊：スターレイル','NIKKE','鳴潮','グラブル','Fate/GO','プリコネR','アズールレーン']);
 
@@ -568,10 +573,12 @@ const GAMES=[
 function sRand(seed){let x=Math.sin(seed+1)*73856;return x-Math.floor(x)}
 function sRandArr(seed,n){const r=[];for(let i=0;i<n;i++)r.push(sRand(seed*31+i*7919));return r}
 function dateSeed(d=new Date()){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+// 未入力の間は中立の日付で計算だけ通す（占いの結果は hasProfile() になるまで表示しない）
+function birthStr(){ const v=document.getElementById('bdate').value; return /^\d{4}-\d\d-\d\d$/.test(v)?v:'2000-01-01'; }
+function hasProfile(){ return !!calcProfile(document.getElementById('bdate').value); }
 function userSeed(){
-  const bd=document.getElementById('bdate').value||'1993-04-14';
-  const parts=bd.split('-');
-  return (parseInt(parts[0])||1993)*10000+(parseInt(parts[1])||4)*100+(parseInt(parts[2])||14);
+  const p=birthStr().split('-').map(Number);
+  return p[0]*10000+p[1]*100+p[2];
 }
 function combinedSeed(d=new Date()){return dateSeed(d)*1000+userSeed()%1000}
 
@@ -989,7 +996,7 @@ function westernMsg(now){
   return `${z}：今日の月は${m.sign}（${m.name}）。${ASPECT_MSG[Math.min(n,12-n)]}`;
 }
 const STEM_GOGYO={甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'};
-function birthDate(){ const p=(document.getElementById('bdate').value||'1993-04-14').split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function birthDate(){ const p=birthStr().split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
 function sanmeiMsg(now){
   const a=getDayStem(birthDate()), b=getDayStem(now), x=STEM_GOGYO[a], y=STEM_GOGYO[b];
   const t=x===y?'同じ気が重なり、自分らしさが強く出る日':_SHO[y]===x?'今日の気があなたを生み育てる日。学びと助力に恵まれる'
@@ -1012,7 +1019,7 @@ function runeDraw(seed){return RUNES[Math.floor(sRand(seed*13)*RUNES.length)]}
 
 const KYUSEI_LUCK={一白水星:[.7,.9,.65,.8,.85,.75,.7,.9,.6,.8,.85,.7],二黒土星:[.85,.7,.9,.65,.8,.85,.75,.7,.9,.6,.8,.85],三碧木星:[.8,.85,.7,.9,.65,.8,.85,.75,.7,.9,.6,.8],四緑木星:[.6,.8,.85,.7,.9,.65,.8,.85,.75,.7,.9,.6],五黄土星:[.9,.6,.8,.85,.7,.9,.65,.8,.85,.75,.7,.9],六白金星:[.85,.75,.7,.9,.6,.8,.85,.7,.9,.65,.8,.85],七赤金星:[.7,.9,.6,.8,.85,.75,.7,.9,.65,.8,.85,.7],八白土星:[.65,.8,.85,.75,.7,.9,.6,.8,.85,.7,.9,.65],九紫火星:[.75,.7,.9,.6,.8,.85,.75,.7,.9,.65,.8,.85]};
 function kyuseiScore(seed,now=new Date()){
-  const ky=document.getElementById('kyusei')?.value||'六白金星';
+  const ky=document.getElementById('kyusei')?.value||'一白水星';
   const mIdx=now.getMonth();
   const base=KYUSEI_LUCK[ky]?KYUSEI_LUCK[ky][mIdx]:0.8;
   return Math.min(99,Math.max(45,Math.round(base*100+(sRand(seed*17)-0.5)*18)));
@@ -1178,8 +1185,9 @@ function getTodayFlowPalace(chart, todaySolar) {
 }
 
 function ziweiScore(seed, now=new Date()) {
-  const bdate = document.getElementById('bdate')?.value || '1993-04-14';
-  const btime = document.getElementById('btime')?.value || '06:18';
+  if (!document.getElementById('btime').value) return null;   // 命盤は出生時刻がないと立てられない
+  const bdate = birthStr();
+  const btime = document.getElementById('btime').value;
   const chart = calcZiweiChart(bdate, btime, 'male');
   if(!chart) return 74;
   const flow = getTodayFlowPalace(chart, [now.getFullYear(), now.getMonth()+1, now.getDate()]);
@@ -1194,8 +1202,9 @@ function ziweiScore(seed, now=new Date()) {
 }
 
 function ziweiMsg(seed, now=new Date()) {
-  const bdate = document.getElementById('bdate')?.value || '1993-04-14';
-  const btime = document.getElementById('btime')?.value || '06:18';
+  if (!document.getElementById('btime').value) return '設定で出生時刻を入力すると、命盤から鑑定します（総合点には含めていません）。';
+  const bdate = birthStr();
+  const btime = document.getElementById('btime').value;
   const chart = calcZiweiChart(bdate, btime, 'male');
   if(!chart) return '紫微斗数：命盤計算エラー';
   const flow = getTodayFlowPalace(chart, [now.getFullYear(), now.getMonth()+1, now.getDate()]);
@@ -1285,7 +1294,7 @@ function renderStrokes(){
     :`${r.chars.map((c,i)=>(i===r.seiLen?'／ ':'')+c+r.strokes[i]).join(' ')}　→ 総格 ${r.kaku[0].v}画（${r.kaku[0].luck}）`;
 }
 const BLOOD_DAILY={A型:{msg:'几帳面な本領発揮の日。計画通りに進めると吉。',base:78},B型:{msg:'自由な発想力が炸裂する日。直感を信じて動こう。',base:84},O型:{msg:'大らかなエネルギーが周りを動かす日。リーダーシップ◎',base:82},AB型:{msg:'二面性が好転する日。柔軟な判断が最大の武器。',base:86}};
-function bloodScore(seed){const b=document.getElementById('blood').value;const base=BLOOD_DAILY[b]?.base||80;return Math.min(99,Math.max(45,Math.round(base+(sRand(seed*67)-0.5)*22)))}
+function bloodScore(seed){const b=document.getElementById('blood').value;if(!b)return null;const base=BLOOD_DAILY[b]?.base||80;return Math.min(99,Math.max(45,Math.round(base+(sRand(seed*67)-0.5)*22)))}
 function sanmeiScore(seed){return Math.min(99,Math.max(45,Math.round(75+(sRand(seed*71)-0.5)*24)))}
 const ROKUYO_SCORE={大安:92,赤口:45,先勝:70,友引:75,先負:62,仏滅:38};
 function rokuyoScore(now=new Date()){return ROKUYO_SCORE[getRokuyo(now)]||65}
@@ -1301,7 +1310,7 @@ function computeAll(now=new Date()){
   const seed=combinedSeed(now);
   const ws=westernScore(seed);
   const tarot=tarotDraw(seed);
-  const bdate=document.getElementById('bdate').value||'1993-04-14';
+  const bdate=birthStr();
   const nm=calcNumerology(bdate);
   const ns=numerScore(seed,nm);
   const rune=runeDraw(seed);
@@ -1333,13 +1342,14 @@ function computeAll(now=new Date()){
   ];
   const verdict=verdicts.find(v=>total>=v.min)||verdicts[verdicts.length-1];
   const dayKyusei=getDayKyusei(now);
-  const honmei=document.getElementById('kyusei')?.value||'七赤金星';
+  const honmei=document.getElementById('kyusei')?.value||'一白水星';
   const kRel=getKyuseiRelation(honmei, dayKyusei);
   return{total,verdict,ws,tarot,nm,ns,rune,ks,ss,ssMsg:shichuMsg(seed,now),zs,zsMsg:ziweiMsg(seed,now),fs,fdir,fsMsg:fengshuiMsg(seed,fdir),zeros,seimeis,bs,sms,rs,omi,hours,seed,now,dayKyusei,kRel,honmei,zodiac:document.getElementById('zodiac').value};
 }
 function var_green(){return '#50C878'}
 
 function runFortune(){
+  if(needProfile('fortune')) return;
   const d=computeAll();
   pointNeedle(d.fdir);
   _lastFortune=d; _cardBlob=null;   // 共有文の組み立て用に保持
@@ -1359,7 +1369,7 @@ function runFortune(){
     {n:'0学占い',s:d.zeros,msg:`本日の支配星が運命周期と調和。${d.zeros>=80?'大運の波に乗る好日':'穏やかに整えると吉'}。`},
     {n:'算命学',s:d.sms,msg:`${sanmeiMsg(d.now)}`},
     {n:'姓名判断',s:d.seimeis,msg:seimeiMsg(),extra:'seimei'},
-    {n:'血液型占い',s:d.bs,msg:`${document.getElementById('blood').value}：${BLOOD_DAILY[document.getElementById('blood').value]?.msg||'本来の力が発揮される日。'}`},
+    {n:'血液型占い',s:d.bs,msg:d.bs===null?'設定で血液型を選ぶと鑑定します（総合点には含めていません）。':`${document.getElementById('blood').value}：${BLOOD_DAILY[document.getElementById('blood').value].msg}`},
     {n:'六曜',s:d.rs,msg:`${getRokuyo()}：${ROKUYODESC[getRokuyo()]||''}`},
   ];
   const circumference=2*Math.PI*54;
@@ -1382,7 +1392,7 @@ function runFortune(){
       </div>
     </div>
     <div class="verdict" style="color:${d.verdict.col}">${d.verdict.v}</div>
-    <div style="font-size:.74rem;color:var(--muted)">${userName()}${new Date().getMonth()+1}月${new Date().getDate()}日 ✦ ${esc(situation)} ✦ ${getRokuyo()}</div>
+    <div style="font-size:.74rem;color:var(--muted)">${userName()}${new Date().getMonth()+1}月${new Date().getDate()}日 ${situation?'✦ '+esc(situation)+' ':''}✦ ${getRokuyo()}</div>
     <div class="btn-row">
       <button type="button" class="share-btn" onclick="shareFortune(this)">📤 文章で共有</button>
       <button type="button" class="share-btn" id="card-btn" onclick="shareCard(this)">🖼️ 高画質カード</button>
@@ -1429,7 +1439,7 @@ function runFortune(){
       <div class="pbar-hdr"><span class="pbar-name">✦ ${dv.n}</span><span class="pbar-score">${dv.s??'—'}</span></div>
       <div class="pbar"><div class="pbar-fill" style="width:${dv.s??0}%"></div></div>
       <div style="font-size:.73rem;color:var(--muted);margin-top:4px;line-height:1.6">${dv.msg}</div>
-      ${dv.extra==='seimei'?seimeiDetail():''}${dv.extra==='chart'?`<button onclick="showZiweiChart()" style="margin-top:8px;padding:5px 12px;border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:6px;font-size:.72rem;cursor:pointer">🌟 命盤詳細を見る</button>`:''}
+      ${dv.extra==='seimei'?seimeiDetail():''}${dv.extra==='chart'&&dv.s!==null?`<button onclick="showZiweiChart()" style="margin-top:8px;padding:5px 12px;border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:6px;font-size:.72rem;cursor:pointer">🌟 命盤詳細を見る</button>`:''}
     </div>`).join('')}
   </div>
   <div class="rc" style="background:linear-gradient(135deg,rgba(201,168,76,.08),rgba(45,27,94,.3))">
@@ -1468,7 +1478,7 @@ const GACHA_LUCKY={
   鳴潮:{base:.85,reason:'音波共鳴×今日の波動が一致。'},
   '無期迷途':{base:.83,reason:'砂漠の旅人×西方位の吉気が後押し。'},
   グラブル:{base:.82,reason:'空の騎空士×今日の風向きが最高。'},
-  'Fate/GO':{base:.80,reason:'英霊×牡羊座の勇気エネルギー全開。'},
+  'Fate/GO':{base:.80,reason:'英霊×勇気のエネルギー全開。'},
   プリコネR:{base:.79,reason:'プリンセス×今日の花運が開花。'},
   アズールレーン:{base:.77,reason:'海軍×南方吉位で勝利の予感。'},
   ヘブバン:{base:.76,reason:'天使×今日の浄化エネルギー。'},
@@ -1540,6 +1550,7 @@ function rankGacha(seed,games){
   }).sort((a,b)=>b.score-a.score);
 }
 function runGacha(){
+  if(needProfile('gacha')) return;
   const seed=combinedSeed();const games=Array.from(selGames);
   if(games.length===0){showErr('ゲームを1つ以上選択してください');return}
   const ranked=rankGacha(seed,games);
@@ -1583,66 +1594,66 @@ function runGacha(){
 }
 
 const ANISONGS=[
-  {t:'DREAM SOLISTER',ar:'TRUE',an:'響け！ユーフォニアム',r:'麗奈の情熱が今日の運気を後押しします。音楽の純粋な力が牡羊座の行動力と共鳴。',e:'情熱と誠実さのエネルギー'},
+  {t:'DREAM SOLISTER',ar:'TRUE',an:'響け！ユーフォニアム',r:'麗奈の情熱が今日の運気を後押しします。音楽の純粋な力が{zodiac}の気と共鳴。',e:'情熱と誠実さのエネルギー'},
   {t:'ReCoda',ar:'TRUE',an:'響け！ユーフォニアム3',r:'麗奈と久美子の最終章。純粋な心が最大の開運ツール。目標に向かって突き進む日。',e:'純粋な愛と誠実のエネルギー'},
-  {t:'サウンドスケープ',ar:'TRUE',an:'響け！ユーフォニアム2',r:'仲間との絆が最大化する日。音楽の神聖なエネルギーが七赤金星の社交運を高める。',e:'絆と調和のエネルギー'},
-  {t:'oath sign',ar:'LiSA',an:'Fate/Zero',r:'契約の時。今日の高い勝負運にふさわしい一曲。英霊の力が牡羊座の決断を後押し。',e:'決意と覚悟のエネルギー'},
-  {t:'Brave Shine',ar:'Aimer',an:'Fate/stay night [UBW]',r:'輝く勇気が今日の行動力を引き出す。金四局の武曲星と完全に共鳴。',e:'勇気と輝きのエネルギー'},
+  {t:'サウンドスケープ',ar:'TRUE',an:'響け！ユーフォニアム2',r:'仲間との絆が最大化する日。音楽の神聖なエネルギーが{kyusei}の縁を高める。',e:'絆と調和のエネルギー'},
+  {t:'oath sign',ar:'LiSA',an:'Fate/Zero',r:'契約の時。今日の高い勝負運にふさわしい一曲。英霊の力が{zodiac}の決断を後押し。',e:'決意と覚悟のエネルギー'},
+  {t:'Brave Shine',ar:'Aimer',an:'Fate/stay night [UBW]',r:'輝く勇気が今日の行動力を引き出す。勝負の星・武曲星と共鳴。',e:'勇気と輝きのエネルギー'},
   {t:'花の唄',ar:'Aimer',an:'劇場版 Fate/stay night [HF] 第一章',r:'運命を受け入れる強さ。今日の転換期に最適な一曲。',e:'運命と強さのエネルギー'},
   {t:'Connect',ar:'ClariS',an:'魔法少女まどか☆マギカ',r:'絆のエネルギーが出会い運を高めます。希望の光が運気を照らす。',e:'絆と希望のエネルギー'},
-  {t:'君の銀の庭',ar:'Kalafina',an:'劇場版 まどか☆マギカ [新編]',r:'魔法の銀色のエネルギーが七赤金星の金の気と調和。深い直感力が冴える日。',e:'神秘と直感のエネルギー'},
+  {t:'君の銀の庭',ar:'Kalafina',an:'劇場版 まどか☆マギカ [新編]',r:'魔法の銀色のエネルギーが{kyusei}の気と調和。深い直感力が冴える日。',e:'神秘と直感のエネルギー'},
   {t:'シュガーソングとビターステップ',ar:'UNISON SQUARE GARDEN',an:'血界戦線',r:'疾走感が武曲星の活力を刺激する日に最適。躍動と前進のリズム。',e:'躍動と自由のエネルギー'},
-  {t:'ブルーバード',ar:'いきものがかり',an:'NARUTO',r:'B型の自由魂が羽ばたく日にぴったり。空高く飛翔する一曲。',e:'自由と飛翔のエネルギー'},
+  {t:'ブルーバード',ar:'いきものがかり',an:'NARUTO',r:'自由な心が羽ばたく日にぴったり。空高く飛翔する一曲。',e:'自由と飛翔のエネルギー'},
   {t:'残酷な天使のテーゼ',ar:'高橋洋子',an:'新世紀エヴァンゲリオン',r:'使命感が高まる日。自分の可能性を信じて飛び立て。',e:'使命と再生のエネルギー'},
   {t:'魂のルフラン',ar:'高橋洋子',an:'新世紀エヴァンゲリオン',r:'魂の帰還×輪廻のエネルギー。今日の深い自己洞察に。',e:'魂と覚醒のエネルギー'},
   {t:'ようこそジャパリパークへ',ar:'どうぶつビスケッツ×PPP',an:'けものフレンズ',r:'仲間との絆が運気を押し上げる今日に。フレンズパワー全開！',e:'友情と笑顔のエネルギー'},
   {t:'crossing field',ar:'LiSA',an:'ソードアート・オンライン',r:'新しい世界への扉が開く予兆。高い運気に合わせて挑戦を。',e:'挑戦と前進のエネルギー'},
-  {t:'廻廻奇譚',ar:'Eve',an:'呪術廻戦',r:'強さと覚悟の日。牡羊座の火を燃やして呪縛を打ち破れ。',e:'強さと覚悟のエネルギー'},
+  {t:'廻廻奇譚',ar:'Eve',an:'呪術廻戦',r:'強さと覚悟の日。{zodiac}の闘志を燃やして呪縛を打ち破れ。',e:'強さと覚悟のエネルギー'},
   {t:'ヒカリアレ',ar:'BURNOUT SYNDROMES',an:'ハイキュー!! 3期',r:'諦めない心が今日の勝負運を最大化。脳天から突き抜ける光。',e:'諦めない情熱エネルギー'},
   {t:'only my railgun',ar:'fripSide',an:'とある科学の超電磁砲',r:'力強い電気的エネルギーが今日の運気を底上げ。電撃の如く行動を。',e:'電気的パワーエネルギー'},
-  {t:'紅蓮華',ar:'LiSA',an:'鬼滅の刃',r:'鬼滅の強さ×牡羊座の火のエレメントが完全一致。炎よ燃え上がれ。',e:'炎と再生のエネルギー'},
+  {t:'紅蓮華',ar:'LiSA',an:'鬼滅の刃',r:'鬼滅の強さ×{zodiac}の意志が重なる。炎よ燃え上がれ。',e:'炎と再生のエネルギー'},
   {t:'炎',ar:'LiSA',an:'鬼滅の刃 無限列車編',r:'炎の柱の魂と今日の火の気が燃え上がる。決意を新たにする日。',e:'炎と決意のエネルギー'},
   {t:'青春コンプレックス',ar:'結束バンド',an:'ぼっち・ざ・ろっく！',r:'音楽への情熱が爆発する日。ひとりの才能が開花する予兆。',e:'情熱と才能開花のエネルギー'},
   {t:'God knows...',ar:'平野綾',an:'涼宮ハルヒの憂鬱',r:'非日常的な高揚感が今日の運気と共鳴。ハルヒの奇跡を引き寄せろ。',e:'奇跡と非日常のエネルギー'},
   {t:'君の知らない物語',ar:'supercell',an:'化物語',r:'隠れた縁を発見する日。今日の出会い運に期待。',e:'縁と発見のエネルギー'},
-  {t:'恋愛サーキュレーション',ar:'花澤香菜',an:'化物語',r:'恋愛運が循環する日。七赤金星の金の口才と恋のエネルギーが一致。',e:'恋愛と循環のエネルギー'},
+  {t:'恋愛サーキュレーション',ar:'花澤香菜',an:'化物語',r:'恋愛運が循環する日。{kyusei}の気と恋のエネルギーが重なる。',e:'恋愛と循環のエネルギー'},
   {t:'光るなら',ar:'Goose house',an:'四月は君の嘘',r:'音楽と感性が開花する日。今日の美の気が最高潮。',e:'美と感性のエネルギー'},
   {t:'七色シンフォニー',ar:'コアラモード.',an:'四月は君の嘘',r:'色とりどりの感情が豊かに溢れる日。素直な言葉が縁をつなぐ。',e:'感情と音楽のエネルギー'},
   {t:'トゥッティ！',ar:'北宇治カルテット',an:'響け！ユーフォニアム',r:'高坂麗奈役・安済知佳さんも歌うEDテーマ。全員で音を合わせるように、協調が運を開く日。',e:'合奏と一体感のエネルギー'},
 ];
 const LUCKY_MEALS = {
   breakfast: [
-    {n:'納豆ご飯（コンビニ・スーパー）',e:'🍚',r:'発酵食品の気が免疫力と金運を高める朝食。七赤金星の活力補給に最適。',src:'コンビニ・スーパー'},
+    {n:'納豆ご飯（コンビニ・スーパー）',e:'🍚',r:'発酵食品の気が免疫力と金運を高める朝食。{kyusei}の活力補給に最適。',src:'コンビニ・スーパー'},
     {n:'バナナヨーグルト（コンビニ・スーパー）',e:'🍌',r:'黄色い食材が武曲星の金運を呼ぶ朝食。手軽に開運エネルギーを摂取。',src:'コンビニ・スーパー'},
     {n:'卵かけご飯（自炊）',e:'🥚',r:'黄色い玉子が今日の数秘エネルギーと共鳴。頭脳を活性化する朝食。',src:'スーパー・自炊'},
     {n:'ローソン クロワッサン＋カフェラテ',e:'☕',r:'金色のバター×黄金のカフェラテで朝から開運モード全開。',src:'ローソン'},
     {n:'セブンイレブン 金の食パントースト（自炊）',e:'🍞',r:'金という字が入った食材で武曲星の金気を朝から取り込む。',src:'セブンイレブン'},
-    {n:'ファミマ ちぎれるパン',e:'🥐',r:'柔らかい食感でストレスが和らぐ。牡羊座の頑張り屋さんへの朝の休息。',src:'ファミリーマート'},
+    {n:'ファミマ ちぎれるパン',e:'🥐',r:'柔らかい食感でストレスが和らぐ。頑張り屋さんへの朝の休息。',src:'ファミリーマート'},
     {n:'みそ汁＋ご飯（コンビニ）',e:'🍱',r:'和の発酵気が今日の九星気学の吉気を呼び込む。体の内側から運気UP。',src:'コンビニ'},
   ],
   lunch_default: [
     {n:'丸亀製麺 ぶっかけうどん',e:'🍜',r:'白い食材が金気を高め、午後の集中力を持続。うどんのコシが意志力を強化。',src:'丸亀製麺'},
-    {n:'宮崎地鶏の炙り丼',e:'🍗',r:'干支・酉（鶏）を食べることで本来の力が覚醒。地元宮崎パワーも加算。',src:'宮崎地鶏専門店'},
-    {n:'スパイシーカレーライス',e:'🍛',r:'牡羊座・火のエレメントとスパイスが共鳴。CoCo壱かスーパーのレトルトでも。',src:'カレー店・CoCo壱'},
-    {n:'担々麺',e:'🍜',r:'辛さが火のエネルギーを活性化。B型の直感力が最大化する一杯。',src:'中華料理店'},
+    {n:'宮崎地鶏の炙り丼',e:'🍗',r:'鶏は夜明けを告げる縁起の良い鳥。ご当地の気も一緒に取り込める。',src:'宮崎地鶏専門店'},
+    {n:'スパイシーカレーライス',e:'🍛',r:'火の気とスパイスが共鳴。CoCo壱かスーパーのレトルトでも。',src:'カレー店・CoCo壱'},
+    {n:'担々麺',e:'🍜',r:'辛さが火のエネルギーを活性化。直感力が冴える一杯。',src:'中華料理店'},
     {n:'鮭弁当（コンビニ）',e:'🐟',r:'水の気が今日の吉気と調和。セブン・ローソン・ファミマどこでも購入可能。',src:'コンビニ'},
-    {n:'ガスト ハンバーグ定食',e:'🍽️',r:'赤い肉が牡羊座の火と共鳴。家族のような落ち着いた場で運気安定。',src:'ガスト'},
+    {n:'ガスト ハンバーグ定食',e:'🍽️',r:'赤い肉が火の気と共鳴。家族のような落ち着いた場で運気安定。',src:'ガスト'},
     {n:'松屋 牛めし＋玉子',e:'🐂',r:'牛のパワーと黄色い玉子の金運が複合。仕事運を底上げする昼食。',src:'松屋'},
   ],
   lunch_aeon: [
     {n:'丸亀製麺（イオンモール宮崎フードコート）',e:'🍜',r:'白い食材が金気を高め、午後の集中力を持続。讃岐うどんのコシが意志力を強化。',src:'フードコート'},
     {n:'リンガーハット（イオンモール宮崎）',e:'🍜',r:'長崎ちゃんぽんの野菜たっぷりが今日の健康運を底上げ。水の気が吉気と調和。',src:'リンガーハット'},
-    {n:'CoCo壱番屋（イオンモール宮崎）',e:'🍛',r:'スパイスの火が牡羊座と完全共鳴。カレーのエネルギーで午後の勝負運UP。',src:'CoCo壱番屋'},
-    {n:'スシロー（イオンモール宮崎）',e:'🍣',r:'海の恵み×水の気が今日の流れと調和。赤い魚が牡羊座の火を補強。',src:'スシロー'},
+    {n:'CoCo壱番屋（イオンモール宮崎）',e:'🍛',r:'スパイスの火が{zodiac}の活力を刺激。カレーのエネルギーで午後の勝負運UP。',src:'CoCo壱番屋'},
+    {n:'スシロー（イオンモール宮崎）',e:'🍣',r:'海の恵み×水の気が今日の流れと調和。赤い魚が火の気を補強。',src:'スシロー'},
     {n:'なか卯（イオンモール宮崎）',e:'🍚',r:'親子丼の黄金色が武曲星の金運を呼ぶ。卵と鶏の二重開運コンボ。',src:'なか卯'},
     {n:'大戸屋（イオンモール宮崎）',e:'🍽️',r:'定食の和の気が九星気学と完全調和。バランスの良い食事が運気を安定させる。',src:'大戸屋'},
-    {n:'フレッシュネスバーガー（イオンモール宮崎）',e:'🍔',r:'新鮮な素材の気が今日の活力を補給。牡羊座の行動力をブースト。',src:'フレッシュネスバーガー'},
-    {n:'串カツ田中（イオンモール宮崎）',e:'🍢',r:'揚げ物の火の気が牡羊座の情熱を高める。賑やかな運気が人間関係を活性化。',src:'串カツ田中'},
+    {n:'フレッシュネスバーガー（イオンモール宮崎）',e:'🍔',r:'新鮮な素材の気が今日の活力を補給。{zodiac}の行動力をブースト。',src:'フレッシュネスバーガー'},
+    {n:'串カツ田中（イオンモール宮崎）',e:'🍢',r:'揚げ物の火の気が情熱を高める。賑やかな運気が人間関係を活性化。',src:'串カツ田中'},
   ],
   dinner: [
-    {n:'宮崎牛の焼肉',e:'🥩',r:'赤い肉が牡羊座の火と共鳴。宮崎ブランドの地元パワーで運気を最大化。',src:'焼肉店'},
+    {n:'宮崎牛の焼肉',e:'🥩',r:'赤い肉が火の気と共鳴。宮崎ブランドの地元パワーで運気を最大化。',src:'焼肉店'},
     {n:'宮崎冷汁＋麦とろご飯',e:'🍚',r:'宮崎の伝統食が地の気と調和。地元で食べることで土地の霊気を取り込む。',src:'郷土料理店'},
-    {n:'鶏炭火焼き定食',e:'🍗',r:'干支・酉の力が宿る鶏肉×炭火の火気で酉年の本領発揮。',src:'居酒屋・定食店'},
+    {n:'鶏炭火焼き定食',e:'🍗',r:'縁起の良い鶏×炭火の火気で、{eto}年の底力を引き出す。',src:'居酒屋・定食店'},
     {n:'刺身盛り合わせ（スーパー）',e:'🐠',r:'海の気が今日の流れと調和。スーパーで手軽に運気UP食材を取り込む。',src:'スーパー'},
     {n:'鍋料理（自炊・具材はスーパーで）',e:'🫕',r:'水の気が循環し、金運・健康運を同時に高める。白菜・豆腐・鶏肉の黄金コンボ。',src:'スーパー・自炊'},
     {n:'ちゃんぽん（リンガーハット）',e:'🍜',r:'野菜たっぷりの水の気が今日の吉気を取り込む。健康運と財運を底上げ。',src:'リンガーハット'},
@@ -1650,22 +1661,24 @@ const LUCKY_MEALS = {
     {n:'ニチレイ 冷凍チャーハン（自炊）',e:'🍳',r:'家での火の調理が厄を払う。シンプルな食事が今日の運気をリセット。',src:'スーパー・コンビニ'},
   ],
   snack: [
-    {n:'いちごクレープ（カフェ）',e:'🍓',r:'赤いフルーツが牡羊座の火を補給。出会い運もUP。甘さが金星の縁を引き寄せる。',src:'カフェ・クレープ店'},
+    {n:'いちごクレープ（カフェ）',e:'🍓',r:'赤いフルーツが火の気を補給。出会い運もUP。甘さが金星の縁を引き寄せる。',src:'カフェ・クレープ店'},
     {n:'カルビーポテトチップス うすしお（コンビニ・スーパー）',e:'🥔',r:'塩が邪気を払い、金の気を補充。小腹を満たしながら手軽に開運。',src:'コンビニ・スーパー'},
     {n:'明治 金のアイス・金チョコ（コンビニ）',e:'🍫',r:'金という名がついた食材が武曲星の金運を呼ぶ。チョコの甘さが恋愛運UP。',src:'コンビニ'},
     {n:'セブン 金のシュークリーム',e:'🍮',r:'黄金色のシュークリームが今日の金運と縁結び運を同時に高める逸品。',src:'セブンイレブン'},
-    {n:'ローソン Uchi Café スイーツ',e:'🍰',r:'カフェの甘い空間が七赤金星の社交運を刺激。一服のひとときで運気充電。',src:'ローソン'},
-    {n:'みかん・いちご（スーパー・フルーツ）',e:'🍊',r:'赤・橙の果物が牡羊座の火気を補充。ビタミンCで体のバリアも強化。',src:'スーパー'},
+    {n:'ローソン Uchi Café スイーツ',e:'🍰',r:'カフェの甘い空間が社交運を刺激。一服のひとときで運気充電。',src:'ローソン'},
+    {n:'みかん・いちご（スーパー・フルーツ）',e:'🍊',r:'赤・橙の果物が火の気を補充。ビタミンCで体のバリアも強化。',src:'スーパー'},
     {n:'コーヒーゼリー（コンビニ）',e:'☕',r:'黒い食材が水の気を取り込む。静かな流れと調和。集中力UP。',src:'コンビニ'},
   ],
 };
 function isAeonMiyazaki(loc) {
   return !!loc && loc.includes('宮崎') && /イオン|aeon/i.test(loc);   // 他県のイオンで宮崎の店を出さない
 }
+// 説明文の {zodiac} などを、入力した人の値に置き換える
+function fillMe(t){ return t.replace(/\{(zodiac|kyusei|eto|blood)\}/g,(_,k)=>document.getElementById(k).value||'あなた'); }
 function getLuckyMeals(seed, loc) {
   // ご当地（宮崎）の品は宮崎にいる時だけ候補に入れる
   const local = /宮崎/.test(loc || '');
-  const r = (arr, s) => { const a = local ? arr : arr.filter(x => !/宮崎/.test(x.n)); return a[Math.floor(sRand(s) * a.length)]; };
+  const r = (arr, s) => { const a = local ? arr : arr.filter(x => !/宮崎/.test(x.n)); const m = a[Math.floor(sRand(s) * a.length)]; return { ...m, r: fillMe(m.r) }; };
   const lunch = isAeonMiyazaki(loc) ? r(LUCKY_MEALS.lunch_aeon, seed*137) : r(LUCKY_MEALS.lunch_default, seed*137);
   return {
     breakfast: r(LUCKY_MEALS.breakfast, seed*131),
@@ -1675,18 +1688,19 @@ function getLuckyMeals(seed, loc) {
   };
 }
 const BOOKS=[
-  {t:'影響力の武器',a:'ロバート・B・チャルディーニ',g:'心理学・マーケティング',sk:'発信力・傾聴力',r:'販売8年のプロとして、説得の心理を体系的に学ぶ一冊。顧客対応が格段にレベルアップ。'},
+  {t:'影響力の武器',a:'ロバート・B・チャルディーニ',g:'心理学・マーケティング',sk:'発信力・傾聴力',r:'人が「はい」と言う心理を体系的に学ぶ一冊。伝え方と聞き方が磨かれる。'},
   {t:'FACTFULNESS',a:'ハンス・ロスリング',g:'教養・データサイエンス',sk:'課題発見力・情報分析',r:'世界を正確に見る10の思考習慣。統計的思考と課題発見力が同時に伸びます。'},
-  {t:'嫌われる勇気',a:'岸見一郎・古賀史健',g:'心理学・哲学',sk:'ストレスコントロール・自己表現',r:'異動の多い人生に、アドラー心理学が新たな視点を与える。転職・独立を考えるあなたに。'},
-  {t:'多動力',a:'堀江貴文',g:'ビジネス・自己啓発',sk:'行動力・創造力',r:'転職・独立を迷うあなたへ。牡羊座の行動力をさらに解放する刺激的な一冊。'},
-  {t:'ゼロ秒思考',a:'赤羽雄二',g:'思考法・ビジネス',sk:'実行力・計画力',r:'メモ書き1分×10枚で思考が整理される。Apple販売のプレゼン力も格段に向上。'},
-  {t:'夢をかなえるゾウ',a:'水野敬也',g:'小説・自己啓発',sk:'主体性・向上心',r:'面白くて実践的。酉年B型の行動パターンと一致する成長法則が詰まっています。'},
-  {t:'ブルーピリオド',a:'山口つばさ',g:'マンガ・芸術',sk:'創造力・自己表現',r:'「好きなことを仕事にする覚悟」を問う作品。転職・独立の迷いに答えを与えてくれる。'},
+  {t:'嫌われる勇気',a:'岸見一郎・古賀史健',g:'心理学・哲学',sk:'ストレスコントロール・自己表現',r:'人間関係の悩みに、アドラー心理学が新たな視点を与える。環境の変わり目にも。'},
+  {t:'多動力',a:'堀江貴文',g:'ビジネス・自己啓発',sk:'行動力・創造力',r:'動き出せない時の背中を押す一冊。{zodiac}の行動力をさらに解放。'},
+  {t:'ゼロ秒思考',a:'赤羽雄二',g:'思考法・ビジネス',sk:'実行力・計画力',r:'メモ書き1分×10枚で思考が整理される。話す・書く力も一緒に伸びる。'},
+  {t:'夢をかなえるゾウ',a:'水野敬也',g:'小説・自己啓発',sk:'主体性・向上心',r:'面白くて実践的。今日から試せる小さな課題で、行動の習慣が身につく。'},
+  {t:'ブルーピリオド',a:'山口つばさ',g:'マンガ・芸術',sk:'創造力・自己表現',r:'「好きなことを仕事にする覚悟」を問う作品。進む道に迷う時のヒントに。'},
 ];
 function runDaily(){
+  if(needProfile('daily')) return;
   const seed=combinedSeed();
   const song=ANISONGS[Math.floor(sRand(seed*131)*ANISONGS.length)];
-  const loc = document.getElementById('situation')?.value || locName || '宮崎市 イオンモール';
+  const loc = document.getElementById('situation')?.value || locName;
   const meals = getLuckyMeals(seed, loc);
   const book=BOOKS[Math.floor((_epochDay(new Date())+3)/7)%BOOKS.length];   // 月曜切り替え・7週で一巡
   const mantras=['今日の私は無限の可能性を持っている','運気の波に乗り、全てを引き寄せる','ありがとうが奇跡を呼ぶ','私は今日も輝いている','すべては最善の方向に向かっている'];
@@ -1704,7 +1718,7 @@ function runDaily(){
         <div class="dlabel">TODAY'S ANISONG</div>
         <div class="dtitle">「${song.t}」</div>
         <div class="dsub">${song.ar} / ${song.an}</div>
-        <div class="dreason">${song.r}</div>
+        <div class="dreason">${fillMe(song.r)}</div>
         <div style="font-size:.68rem;color:var(--gold);margin-top:3px">エネルギー: ${song.e}</div>
       </div>
     </div>
@@ -1735,7 +1749,7 @@ function runDaily(){
         <div class="dlabel">THIS WEEK'S BOOK</div>
         <div class="dtitle">『${book.t}』</div>
         <div class="dsub">著：${book.a} | ${book.g}</div>
-        <div class="dreason">${book.r}</div>
+        <div class="dreason">${fillMe(book.r)}</div>
       </div>
     </div>
   </div>
@@ -1780,6 +1794,10 @@ function renderCalendar(){
   const wd='日月火水木金土', today=new Date(), isNow=calYear===today.getFullYear()&&calMonth===today.getMonth();
   document.getElementById('cal-mtitle').textContent=`${calYear}年 ${calMonth+1}月`;
   document.getElementById('cal-detail').classList.remove('show');
+  if(!hasProfile()){
+    document.getElementById('cal-grid').innerHTML='<div class="no-gps-msg" style="grid-column:1/-1">生年月日を入れると、日ごとの運気が表示されます<br><button type="button" class="share-btn" onclick="askProfile(\'calendar\')">🔮 入力する</button></div>';
+    document.getElementById('rk-title').textContent='開運ランキング'; document.getElementById('rk-sub').textContent='生年月日の入力後に表示されます'; document.getElementById('month-rank').innerHTML=''; return;
+  }
   const last=new Date(calYear,calMonth+1,0).getDate(); _month=[];
   for(let d=1;d<=last;d++) _month.push(getDayInfo(calYear,calMonth,d));
   document.getElementById('cal-grid').innerHTML=[...wd].map(w=>`<div class="cdh">${w}</div>`).join('')
@@ -1828,12 +1846,15 @@ function restore(){
   return true;
 }
 function saveSettings(){
+  if(needProfile(_askedFrom||'fortune')) return;
   const ok=persist(), m=document.getElementById('saved-msg');
   if(ok&&!coords){ locName=document.getElementById('defloc').value; document.getElementById('situation').value=locName; }
   m.textContent=ok?'✅ この端末に保存しました':'⚠️ 保存できませんでした（プライベートブラウズ等の可能性）';
   m.style.color=ok?'var(--green)':'#FF8080'; m.style.display='block';
-  renderCalendar();
+  renderWho(); renderCalendar();
   setTimeout(()=>m.style.display='none',2500);
+  const go=_askedFrom; _askedFrom='';      // 案内から来た時は、保存したらそのまま占う
+  if(ok&&go){ switchTab(go); ({fortune:runFortune,gacha:runGacha,daily:runDaily})[go]?.(); }
 }
 
 // ── RESTAURANT SEARCH (OpenStreetMap / Overpass) ──
@@ -1972,7 +1993,7 @@ function renderRestaurants(restaurants) {
   const d = computeAll();
   const tarotName = d.tarot?.n || 'タロット';
   const nmVal = d.nm || 5;
-  const reasons = REST_REASONS_TMPL.map(r =>
+  const reasons = REST_REASONS_TMPL.filter(r => hasProfile() || !/zodiac|kyusei/.test(r)).map(r =>
     r.replace('${tarot}', tarotName).replace('${nm}', nmVal).replace('${rune}', d.rune?.n || 'ルーン').replace('${zodiac}', d.zodiac).replace('${kyusei}', d.honmei)
   );
   const top3 = restaurants.slice(0, 3);
@@ -2146,7 +2167,7 @@ function renderLuckySpots(spots, seed, luckyDir, resultDiv, subDiv) {
   const nmVal = d.nm || 5;
   const runeVal = d.rune ? d.rune.n : 'ルーン';
   const dirVal = luckyDir || '南';
-  const kyuName = document.getElementById('kyusei')?.value || '六白金星';
+  const kyuName = document.getElementById('kyusei')?.value || '本命星';
   function fillReason(tmpl) {
     return tmpl.replace('{dir}',dirVal).replace('{tarot}',tarotName).replace('{nm}',nmVal).replace('{rune}',runeVal).replace('{star}',kyuName).replace('{zodiac}',document.getElementById('zodiac').value).replace('{blood}',document.getElementById('blood').value);
   }
@@ -2206,8 +2227,17 @@ function applyProfile(bdateStr){
 
 function userName(){ const n=document.getElementById('uname').value.trim(); return n?esc(n)+'さん ✦ ':''; }
 function renderWho(){
-  const v=id=>document.getElementById(id).value;
-  document.getElementById('who').textContent=`占う人：${v('zodiac')}・${v('blood')}・${v('eto')}年・${v('kyusei')}`;
+  const v=id=>document.getElementById(id).value, on=hasProfile();
+  document.getElementById('welcome').hidden=on;
+  ['run-btn','who-row'].forEach(id=>document.getElementById(id).style.display=on?'':'none');
+  document.getElementById('who').textContent='占う人：'+[v('zodiac'),v('blood'),v('eto')&&v('eto')+'年',v('kyusei')].filter(Boolean).join('・');
+}
+let _askedFrom='';
+function askProfile(from='fortune'){ _askedFrom=from; switchTab('settings'); document.getElementById('bdate').scrollIntoView({block:'center'}); }
+// 生年月日がまだなら、入力画面へ案内する
+function needProfile(from){
+  if(hasProfile()) return false;
+  askProfile(from); showErr('先に生年月日を入力して「設定を保存」を押してください'); return true;
 }
 
 // ── 高画質シェアカード（2160×2700px） ──
@@ -2252,7 +2282,7 @@ function shareCard(btn){
 }
 
 // ── Init ──
-if(!restore()) applyProfile(document.getElementById('bdate').value);
+restore();
 renderGameSelector(); renderWho(); renderStrokes(); updateDT(); setInterval(updateDT,30000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updateDT(); });
 document.getElementById('bdate').addEventListener('change',e=>applyProfile(e.target.value));
@@ -2262,8 +2292,8 @@ SAVED_IDS.forEach(id=>document.getElementById(id).addEventListener('change',()=>
 
 // ── 紫微斗数 命盤詳細モーダル ──
 function showZiweiChart() {
-  const bdate = document.getElementById('bdate')?.value || '1993-04-14';
-  const btime = document.getElementById('btime')?.value || '06:18';
+  const bdate = birthStr();
+  const btime = document.getElementById('btime').value;
   const chart = calcZiweiChart(bdate, btime, 'male');
   if(!chart) { alert('命盤計算エラー。生年月日をご確認ください。'); return; }
   const now = new Date();

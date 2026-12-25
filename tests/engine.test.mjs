@@ -9,7 +9,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function load(values = {}, now) {
-  const v = { bdate: '1993-04-14', btime: '06:18', zodiac: '牡羊座', blood: 'B型', eto: '酉', kyusei: '七赤金星', sei: '山田', mei: '太郎', ...values };
+  const v = { bdate: '1990-10-05', btime: '15:30', zodiac: '天秤座', blood: 'O型', eto: '午', kyusei: '一白水星', sei: '山田', mei: '太郎', ...values };
   const el = id => ({ value: v[id] ?? '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [], appendChild() {}, addEventListener() {}, setAttribute() {}, getContext: () => null });
   const els = {};
   const document = { getElementById: id => els[id] ??= el(id), createElement: el, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, body: el('body') };
@@ -36,12 +36,11 @@ test('旧暦: 朔と中気が同じ日になる年も閏月を正しく置く', 
   assert.equal(l(2025, 8, 23), '2025/7/1/false');
   assert.equal(l(2017, 6, 24), '2017/5/1/true');    // 日本は閏5月（中国は閏6月）
   assert.equal(l(2023, 3, 22), '2023/2/1/true');
-  assert.equal(l(1993, 4, 14), '1993/3/23/false');
 });
 
 test('紫微斗数: 独立した実装(iztro)の命盤と一致する', () => {
   const T = '子丑寅卯辰巳午未申酉戌亥';
-  const fixtures = [{"d":"1993-04-14","h":6,"ming":"丑","kyoku":"金","紫微星":"午","天府星":"戌","右弼":"申","文昌":"未","文曲":"未","火星":"午","鈴星":"丑","天魁":"卯"},
+  const fixtures = [{"d":"1990-10-05","h":15,"ming":"丑","kyoku":"火","紫微星":"卯","天府星":"丑","右弼":"卯","文昌":"寅","文曲":"子","火星":"酉","鈴星":"亥","天魁":"丑"},
   {"d":"1975-01-20","h":22,"ming":"寅","kyoku":"火","紫微星":"子","天府星":"辰","右弼":"亥","文昌":"亥","文曲":"卯","火星":"子","鈴星":"寅","天魁":"丑"},
   {"d":"1988-09-03","h":1,"ming":"未","kyoku":"火","紫微星":"辰","天府星":"子","右弼":"辰","文昌":"酉","文曲":"巳","火星":"卯","鈴星":"亥","天魁":"丑"},
   {"d":"2004-12-31","h":12,"ming":"午","kyoku":"土","紫微星":"巳","天府星":"亥","右弼":"子","文昌":"辰","文曲":"戌","火星":"申","鈴星":"辰","天魁":"丑"},
@@ -56,9 +55,9 @@ test('紫微斗数: 独立した実装(iztro)の命盤と一致する', () => {
 
 test('生年月日からの自動判定（立春前生まれは前年の九星）', () => {
   const p = d => Object.values(app.calcProfile(d)).join();
-  assert.equal(p('1993-04-14'), '七赤金星,酉,牡羊座');
-  assert.equal(p('1993-02-03'), '八白土星,酉,水瓶座');
-  assert.equal(p('1993-02-04'), '七赤金星,酉,水瓶座');
+  assert.equal(p('1990-10-05'), '一白水星,午,天秤座');
+  assert.equal(p('1991-02-03'), '一白水星,未,水瓶座');
+  assert.equal(p('1991-02-04'), '九紫火星,未,水瓶座');
   assert.equal(app.calcProfile(''), null);
 });
 
@@ -108,4 +107,16 @@ test('姓名判断: 81数すべてに吉凶があり、82以上は80を引いて
 test('姓名が鑑定できない時は、総合点から外して計算を続ける', () => {
   const r = load({ sei: '', mei: '' }).computeAll();
   assert.equal(r.seimeis, null); assert.ok(r.total > 40 && r.total < 100);
+});
+
+test('出生時刻・血液型が未入力でも、その占いを外して総合点を出す', () => {
+  const r = load({ btime: '', blood: '' }).computeAll();
+  assert.equal(r.zs, null); assert.equal(r.bs, null); assert.ok(r.total > 40 && r.total < 100);
+});
+
+test('公開ファイルに個人の初期値を入れない', () => {
+  for (const id of ['bdate', 'btime', 'uname', 'sei', 'mei', 'strokes', 'situation', 'defloc'])
+    assert.doesNotMatch(html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))[0], /value=/, id);
+  for (const id of ['zodiac', 'blood', 'eto', 'kyusei'])
+    assert.match(html.match(new RegExp(`<select id="${id}">[\\s\\S]*?</select>`))[0], /<option value="" selected>/, id);
 });
