@@ -1027,6 +1027,9 @@ async function geocodeManual() {
 }
 // 外部データ（OpenStreetMap）や入力欄の文字をHTMLへ入れる前に必ず通す
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// 公開日時 lm が、読み込んだ画面の日時 loaded（document.lastModified。時差の表記がない）より新しいか。
+// 配信サーバーごとに数秒ずれるので1分の余裕をとり、loaded が世界標準時で書かれている場合も同じ版とみなす
+function isNewer(lm,loaded){ const t=Date.parse(lm), a=Date.parse(loaded), u=Date.parse(loaded+' UTC'); return t>a+60000&&!(Math.abs(t-u)<=60000); }
 function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),5000)}
 function showErr(msg){const e=document.getElementById('errmsg');e.textContent=msg;e.classList.add('show');clearTimeout(showErr.t);showErr.t=setTimeout(()=>e.classList.remove('show'),4000)}
 
@@ -2523,12 +2526,12 @@ function showZiweiChart() {
 <script>
 // ── 新しい版のお知らせ ──
 // ホーム画面アプリは開いたまま残るため、公開日時を比べて新しければ更新ボタンを出す
-const _loaded=Date.parse(document.lastModified); let _checked=0;
+const _loaded=document.lastModified; let _checked=0;
 async function checkUpdate(){
   if(document.hidden||Date.now()-_checked<300000) return; _checked=Date.now();
   try{
     const r=await fetch('index.html',{method:'HEAD',cache:'no-store'}), lm=r.headers.get('last-modified');
-    if(!r.ok||!lm||!(Date.parse(lm)>_loaded+1000)||sessionStorage.getItem('lcUpdate')===lm) return;
+    if(!r.ok||!lm||!isNewer(lm,_loaded)||sessionStorage.getItem('lcUpdate')===lm) return;
     const b=document.getElementById('update-bar'); b.hidden=false;
     b.onclick=()=>{ sessionStorage.setItem('lcUpdate',lm); location.reload(); };   // 同じ版で何度も出さない
   }catch(e){}
