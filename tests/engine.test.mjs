@@ -202,3 +202,14 @@ test('地図の検索: 混雑（429・5xx）の時だけ1回やり直す', async
   assert.equal(await run([200]), 'ok1'); assert.equal(await run([504, 200]), 'ok2');
   assert.equal(await run([429, 429, 200]), 'ng2'); assert.equal(await run([400, 200]), 'ng1');
 });
+
+test('更新のお知らせ: 数秒のずれや時差の表記で、誤って出さない', () => {
+  const lm = 'Sun, 27 Dec 2026 14:21:31 GMT', f = (l, x) => app.isNewer(l, x);
+  assert.equal(f(lm, '12/27/2026 23:21:31'), false);                              // 同じ版（日本時間の表記）
+  assert.equal(f(lm, '12/27/2026 23:21:20'), false);                              // 配信サーバーの数秒のずれ
+  assert.equal(f(lm, '12/27/2026 14:21:30'), false);                              // 同じ版（世界標準時の表記）
+  assert.equal(f('Sun, 27 Dec 2026 14:10:00 GMT', '12/27/2026 23:21:31'), false); // サーバー側が古い
+  assert.equal(f('Sun, 27 Dec 2026 14:30:00 GMT', '12/27/2026 23:21:31'), true);  // 9分後に公開された版
+  assert.equal(f('Mon, 28 Dec 2026 01:00:00 GMT', '12/27/2026 23:21:31'), true);
+  assert.equal(f('', '12/27/2026 23:21:31'), false);
+});
